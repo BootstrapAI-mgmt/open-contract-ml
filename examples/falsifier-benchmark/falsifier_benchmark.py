@@ -27,36 +27,43 @@ WHAT IS MEASURED (per surface x family x N x noise cell)
 
 FAMILIES (bucket ids from the taxonomy; <=3 configs each, 5-fold CV pick)
 -------------------------------------------------------------------------
-  B1 poly2      PolynomialFeatures(2) + LinearRegression (1 config)
-  B2 spline     SplineTransformer+Ridge: additive k10 alpha 1e-4 / pairwise
+  S1 poly2      PolynomialFeatures(2) + LinearRegression (1 config)
+  S2 spline     SplineTransformer+Ridge: additive k10 alpha 1e-4 / pairwise
                 tensor-product k6 alpha 1e-4 / tensor k6 alpha 1e-2
                 (3 configs; CV picks structure AND stiffness, mirroring how
                 smoothing splines choose their penalty)
-  B3 GP-Mat52   GP, ConstantKernel*Matern(nu=2.5, ARD) [+White nugget iff
+  S3 GP-Mat52   GP, ConstantKernel*Matern(nu=2.5, ARD) [+White nugget iff
                 noisy]; hyperparams by MLE (the family's native selection);
                 fold-std computed at the fixed MLE kernel (1 config).
                 N>400 cells train on a SEEDED 400-point subsample of the
                 design (config label 'mle-sub400') - the GP-at-N=800
                 budget risk, remediated by subsampling, never dropped.
-  B4 RBF-TPS    scipy RBFInterpolator thin-plate, smoothing=0 - the EXACT
+  S4 RBF-TPS    scipy RBFInterpolator thin-plate, smoothing=0 - the EXACT
                 interpolant, per the bucket's estimation principle (1 config)
-  B5 SVR-RBF    C in {1,10,100} (eps 0.05/0.05/0.01 in standardized-y units)
-  B6a RF        80 trees, min_samples_leaf in {1,3}
-  B6b HGB       HistGradientBoosting, max_bins=64: (lr .1, 200 it) /
+  S5 SVR-RBF    C in {1,10,100} (eps 0.05/0.05/0.01 in standardized-y units)
+  S6a RF        80 trees, min_samples_leaf in {1,3}
+  S6b HGB       HistGradientBoosting, max_bins=64: (lr .1, 200 it) /
                 (lr .05, 250 it) - 2 configs
-  B7 MLP-2x64   lbfgs, alpha in {1e-4, 1e-2}, max_iter 150, standardized
+  S7 MLP-2x64   lbfgs, alpha in {1e-4, 1e-2}, max_iter 150, standardized
                 X and y
-  B8 kNN-5      k=5, weights in {uniform, distance}
+  S8 kNN-5      k=5, weights in {uniform, distance}
   (GP sub-400, RF 80 trees, HGB 2 configs / 200-250 iters / 64 bins, MLP
   150 lbfgs iters, brentq xtol 2e-4, and OMP_NUM_THREADS=1 are the declared
   runtime-budget reductions.)
   MARS omitted (no maintained lib in the pinned numpy/scipy/sklearn set);
-  B9 symbolic and B10 TabPFN are outside the pinned dependency set.
+  S9 symbolic and S10 TabPFN are outside the pinned dependency set.
 
 RULE IDS. R1-R9 (hard filters) and P1-P6 (preference rules) are numbered as
 in section 2 of examples/problem-spec/problem-spec-contract.md, which lists
 the problem-spec fields each rule reads; "the R1 cell" is the cell of the
 selection matrix that rule R1 rules on.
+
+FAMILY IDS. S1-S10 are the ten surrogate families of the selection
+matrix; where this file says "bucket" it means one of them. They are
+not the B1-B8 architecture buckets a manifest's taxonomy_cell names.
+The committed falsifier_results.txt was printed before the families
+were renamed from B1-B10 and keeps that run's labels: read its B<n> as
+S<n>, and its B6a and B6b as S6a and S6b.
 
 SURFACES (analytic, with analytic gradients where they exist)
 -------------------------------------------------------------
@@ -261,7 +268,7 @@ DESIGN_AXIS_PROBE = {          # partition bisection success PREDICTED for those
     ("lattice", 1024): 0.100,  # measurement so a disagreement is visible
     ("lat-aniso", 720): 0.317, # rather than quietly reconciled.
 }
-B1_INADEQUATE = ("sin-exp", "smooth5")   # degree-2 basis cannot represent these
+S1_INADEQUATE = ("sin-exp", "smooth5")   # degree-2 basis cannot represent these
 
 
 # ----------------------------------------------------------------------------
@@ -280,7 +287,7 @@ class PolyLS:
 class SplineRidge:
     """SplineTransformer + Ridge. tensor=True adds pairwise products of the
     per-feature B-spline bases (a 2-way tensor-product spline, still
-    linear-in-parameters + penalized LS = the B2 estimation principle)."""
+    linear-in-parameters + penalized LS = the S2 estimation principle)."""
 
     def __init__(self, n_knots, tensor, alpha):
         self.n_knots, self.tensor, self.alpha = n_knots, tensor, alpha
@@ -339,7 +346,7 @@ class GPModel:
 
 
 class RBFTPS:
-    """B4: EXACT thin-plate interpolant (smoothing=0). Kept exact even under
+    """S4: EXACT thin-plate interpolant (smoothing=0). Kept exact even under
     noise - that IS the bucket's estimation principle; the R9 cell needs it."""
 
     def fit(self, X, y):
@@ -424,23 +431,23 @@ class KNNModel:
 def family_registry(d, noisy):
     """(key, label, [(config_label, factory)]) - <=3 configs per family."""
     return [
-        ("B1", "B1 poly2", [("deg2", lambda: PolyLS())]),
-        ("B2", "B2 spline", [("add-k10", lambda: SplineRidge(10, False, 1e-4)),
+        ("S1", "S1 poly2", [("deg2", lambda: PolyLS())]),
+        ("S2", "S2 spline", [("add-k10", lambda: SplineRidge(10, False, 1e-4)),
                              ("ten-k6", lambda: SplineRidge(6, True, 1e-4)),
                              ("ten-k6-st", lambda: SplineRidge(6, True, 1e-2))]),
-        ("B3", "B3 GP-Mat52", [("mle+nug" if noisy else "mle",
+        ("S3", "S3 GP-Mat52", [("mle+nug" if noisy else "mle",
                                 lambda: GPModel(d, noisy))]),
-        ("B4", "B4 RBF-TPS", [("tps-exact", lambda: RBFTPS())]),
-        ("B5", "B5 SVR-RBF", [("C1", lambda: SVRModel(1.0, 0.05)),
+        ("S4", "S4 RBF-TPS", [("tps-exact", lambda: RBFTPS())]),
+        ("S5", "S5 SVR-RBF", [("C1", lambda: SVRModel(1.0, 0.05)),
                               ("C10", lambda: SVRModel(10.0, 0.05)),
                               ("C100", lambda: SVRModel(100.0, 0.01))]),
-        ("B6a", "B6a RF", [("leaf1", lambda: RFModel(1)),
+        ("S6a", "S6a RF", [("leaf1", lambda: RFModel(1)),
                            ("leaf3", lambda: RFModel(3))]),
-        ("B6b", "B6b HGB", [("lr.1", lambda: HGBModel(0.1, 200, 31)),
+        ("S6b", "S6b HGB", [("lr.1", lambda: HGBModel(0.1, 200, 31)),
                             ("lr.05", lambda: HGBModel(0.05, 250, 31))]),
-        ("B7", "B7 MLP-2x64", [("a1e-4", lambda: MLPModel(1e-4)),
+        ("S7", "S7 MLP-2x64", [("a1e-4", lambda: MLPModel(1e-4)),
                                ("a1e-2", lambda: MLPModel(1e-2))]),
-        ("B8", "B8 kNN-5", [("unif", lambda: KNNModel("uniform")),
+        ("S8", "S8 kNN-5", [("unif", lambda: KNNModel("uniform")),
                             ("dist", lambda: KNNModel("distance"))]),
     ]
 
@@ -686,12 +693,12 @@ def probe_metrics(model, rays, ytrain_mean, range_ref):
 # ----------------------------------------------------------------------------
 def cv_select_and_fit(fam_key, configs, X, y, range_ref, d, noisy):
     """<=3 configs, 5-fold CV pick on TRAIN only. Returns (model, cfg_label,
-    fold_nrmse_std_of_chosen, sec). B3 special case: hyperparams by MLE (the
+    fold_nrmse_std_of_chosen, sec). S3 special case: hyperparams by MLE (the
     family's native selection); fold-std at the fixed MLE kernel."""
     t0 = time.perf_counter()
     kf = KFold(5, shuffle=True, random_state=SEED)
     folds = list(kf.split(X))
-    if fam_key == "B3":
+    if fam_key == "S3":
         # Declared budget remediation (GP at N=800 is the budget risk;
         # subsample or declare): N>400 trains on a seeded
         # 400-point subsample of the SAME design.
@@ -881,7 +888,7 @@ def run(smoke=False):
          "shell=%d pts" % ("SMOKE" if smoke else "FULL", len(cells),
                            cfg["n_test"], cfg["n_slices"], cfg["n_shell"]))
     emit("tuning budget: <=3 configs/family, 5-fold CV on train only "
-         "(B3: MLE, its native selection)")
+         "(S3: MLE, its native selection)")
     if not smoke:
         emit(lattice_adjustment_line(2))
     emit()
@@ -943,22 +950,22 @@ def run(smoke=False):
     ic1_cells = [k for k in results
                  if k[0] in SMOOTH_SURFS and k[4] == 0.0]
     emit("=" * 78)
-    emit("IC-1 CHECK - {B1,B2,B3,B4} on smooth deterministic cells")
+    emit("IC-1 CHECK - {S1,S2,S3,S4} on smooth deterministic cells")
     emit("tolerance = 1 CV-fold std of the best family's NRMSE (this benchmark's")
     emit("operationalization); Dmax = worst member's NRMSE gap to the best")
     emit("=" * 78)
     emit("  %-34s %-10s %s %s  %-6s %-6s %s" % (
         "cell", "best", "nrmse".rjust(9), "tol".rjust(9),
-        "all4", "B2-B4", "Dmax(B2-B4)".rjust(12)))
+        "all4", "S2-S4", "Dmax(S2-S4)".rjust(12)))
     ic1_stats = []
     for k in ic1_cells:
         rs = results[k]
-        members = ["B1", "B2", "B3", "B4"]
+        members = ["S1", "S2", "S3", "S4"]
         best = min(members, key=lambda f: rs[f]["nrmse"])
         tol = rs[best]["fold_std"]
         thr = rs[best]["nrmse"] + tol
         ok4 = all(rs[f]["nrmse"] <= thr for f in members)
-        core = ["B2", "B3", "B4"]
+        core = ["S2", "S3", "S4"]
         best_c = min(core, key=lambda f: rs[f]["nrmse"])
         thr_c = rs[best_c]["nrmse"] + rs[best_c]["fold_std"]
         ok3 = all(rs[f]["nrmse"] <= thr_c for f in core)
@@ -972,18 +979,18 @@ def run(smoke=False):
 
     emit("=" * 78)
     emit("IC-2 CHECK (approximate: N=800 sits BELOW the class's 1k-10k window;")
-    emit("B10 TabPFN outside the pinned dependency set) - irregular + 5% noise")
+    emit("S10 TabPFN outside the pinned dependency set) - irregular + 5% noise")
     emit("=" * 78)
     ic2_stats = []
     for k in [("kinked", "lhs", 2, 800, 0.05), ("step", "lhs", 2, 800, 0.05)]:
         if k not in results:
             continue
         rs = results[k]
-        gap = abs(rs["B6b"]["nrmse"] - rs["B7"]["nrmse"])
-        emit("  %-22s B6b=%.4f  B7=%.4f  |gap|=%.4f  (B6a=%.4f)" % (
-            k[0] + " N=800 5%", rs["B6b"]["nrmse"], rs["B7"]["nrmse"], gap,
-            rs["B6a"]["nrmse"]))
-        ic2_stats.append((k[0], rs["B6b"]["nrmse"], rs["B7"]["nrmse"], gap))
+        gap = abs(rs["S6b"]["nrmse"] - rs["S7"]["nrmse"])
+        emit("  %-22s S6b=%.4f  S7=%.4f  |gap|=%.4f  (S6a=%.4f)" % (
+            k[0] + " N=800 5%", rs["S6b"]["nrmse"], rs["S7"]["nrmse"], gap,
+            rs["S6a"]["nrmse"]))
+        ic2_stats.append((k[0], rs["S6b"]["nrmse"], rs["S7"]["nrmse"], gap))
     emit()
 
     emit("=" * 78)
@@ -1143,7 +1150,7 @@ def run(smoke=False):
     emit("""HOW TO READ THIS (columns and their taxonomy axes):
   nrmse   : RMSE vs the TRUE function on 2000 in-hull points / true range.
             Operationalizes the accuracy axis; scored against truth, so under
-            5% train noise an EXACT interpolant (B4) floors near 0.05+, while
+            5% train noise an EXACT interpolant (S4) floors near 0.05+, while
             a regularized family can go below the noise level.
   bis     : the C-axis 'continuous inverse / root-finding' cell (rule R1).
             For each of 20 fixed slices, y_target = midpoint of the slice's
@@ -1192,18 +1199,18 @@ def run(smoke=False):
     core_cells = [(k, d3) for k, _, _, d3 in ic1_stats]
     dmax_all = max(d3 for _, d3 in core_cells)
     dmed = float(np.median([d3 for _, d3 in core_cells]))
-    v1 = ["IC-1 tolerance check (cell: B1-B4 rows x accuracy axis, smooth",
+    v1 = ["IC-1 tolerance check (cell: S1-S4 rows x accuracy axis, smooth",
           "deterministic DOE; sources [Jin2001], [WangShan2007]).",
-          "Strict form (all of B1,B2,B3,B4 within 1 CV-fold std of the best):",
+          "Strict form (all of S1,S2,S3,S4 within 1 CV-fold std of the best):",
           "  holds in %d/%d smooth noise-free cells." % (hold4, len(ic1_stats)),
-          "Core form ({B2,B3,B4}; B1 poly-2 is inadequate-degree on sin-exp/",
-          "smooth5, its exclusion there is P2's 'B1-with-adequacy-check'):",
+          "Core form ({S2,S3,S4}; S1 poly-2 is inadequate-degree on sin-exp/",
+          "smooth5, its exclusion there is P2's 'S1-with-adequacy-check'):",
           "  holds in %d/%d cells; max NRMSE gap best->worst %.4f, median %.4f."
           % (hold3, len(ic1_stats), dmax_all, dmed)]
     for k, ok4, ok3, d3 in ic1_stats:
         if not ok3:
             rs = results[k]
-            core = ["B2", "B3", "B4"]
+            core = ["S2", "S3", "S4"]
             best_c = min(core, key=lambda f: rs[f]["nrmse"])
             worst_c = max(core, key=lambda f: rs[f]["nrmse"])
             v1.append("  out-of-tol cell %s/N=%d: best %s %.4g, worst %s %.4g,"
@@ -1217,22 +1224,22 @@ def run(smoke=False):
     vd("V1 IC-1", v1)
 
     # V2 bisection separation
-    smooth_fams = ["B1", "B2", "B3", "B4", "B5"]
-    tree_fams = ["B6a", "B6b", "B8"]
-    v2 = ["R1 cell (B6/B8 rows x C-axis continuous inverse; [Kaw2012] is the",
+    smooth_fams = ["S1", "S2", "S3", "S4", "S5"]
+    tree_fams = ["S6a", "S6b", "S8"]
+    v2 = ["R1 cell (S6/S8 rows x C-axis continuous inverse; [Kaw2012] is the",
           "continuity+sign-change precondition; [Hastie2009] piecewise-",
           "constant; [Misic2020] exact tree inversion is NP-Hard)."]
     for n in n_grid:
         sm = [100 * bis_tab[(f, n)][0] / max(bis_tab[(f, n)][1], 1) for f in smooth_fams]
         tr = [100 * bis_tab[(f, n)][0] / max(bis_tab[(f, n)][1], 1) for f in tree_fams]
         v2.append("N=%3d: smooth-family success min/mean %3.0f%%/%3.0f%%; "
-                  "step-family (B6a,B6b,B8) %3.0f%%/%3.0f%%/%3.0f%%"
+                  "step-family (S6a,S6b,S8) %3.0f%%/%3.0f%%/%3.0f%%"
                   % (n, min(sm), np.mean(sm), tr[0], tr[1], tr[2]))
-    v2.append("Failure anatomy at N=50 (ns/wr over %d slices): B6a %d/%d, "
-              "B6b %d/%d, B8 %d/%d." % (len(smooth2) * cfg["n_slices"],
-                                        bis_tab[("B6a", 50)][2], bis_tab[("B6a", 50)][3],
-                                        bis_tab[("B6b", 50)][2], bis_tab[("B6b", 50)][3],
-                                        bis_tab[("B8", 50)][2], bis_tab[("B8", 50)][3]))
+    v2.append("Failure anatomy at N=50 (ns/wr over %d slices): S6a %d/%d, "
+              "S6b %d/%d, S8 %d/%d." % (len(smooth2) * cfg["n_slices"],
+                                        bis_tab[("S6a", 50)][2], bis_tab[("S6a", 50)][3],
+                                        bis_tab[("S6b", 50)][2], bis_tab[("S6b", 50)][3],
+                                        bis_tab[("S8", 50)][2], bis_tab[("S8", 50)][3]))
     v2.append("Reading: the 2%-localization gap closes as N grows (plateaus")
     v2.append("narrow), so the R1 exclusion's load-bearing content at high N is")
     v2.append("the PRECONDITION (no continuity -> no bracketing guarantee, an")
@@ -1246,23 +1253,23 @@ def run(smoke=False):
         kg = ("sin-exp", "lhs", 2, 50, 0.0)
     rs = results[kg]
     v3 = ["R1 cell, gradient leg (C-axis analytic gradients; [Hastie2009]).",
-          "sin-exp N=200 noise 0: gcos B1..B5 = %s; B6a/B6b/B8 = %s;"
+          "sin-exp N=200 noise 0: gcos S1..S5 = %s; S6a/S6b/S8 = %s;"
           % (", ".join("%.3f" % rs[f]["gcos"] for f in smooth_fams),
              ", ".join("%.3f" % rs[f]["gcos"] for f in tree_fams)),
-          "grel B3=%.3g B4=%.3g vs B6a=%.3g B6b=%.3g B8=%.3g."
-          % (rs["B3"]["grel"], rs["B4"]["grel"], rs["B6a"]["grel"],
-             rs["B6b"]["grel"], rs["B8"]["grel"]),
+          "grel S3=%.3g S4=%.3g vs S6a=%.3g S6b=%.3g S8=%.3g."
+          % (rs["S3"]["grel"], rs["S4"]["grel"], rs["S6a"]["grel"],
+             rs["S6b"]["grel"], rs["S8"]["grel"]),
           "Central-difference gradients on partition surrogates are 0-or-spike;",
           "the cosine collapse quantifies the cell."]
     vd("V3 R1-gradients", v3)
 
     # V4 sweeps
     v4 = ["C-axis smoothness-of-sweeps cell ([Hastie2009]; [Grinsztajn2022]).",
-          "sin-exp N=200 noise 0 roughness (x1e3): B1=%.3g B2=%.3g B3=%.3g "
-          "B4=%.3g B5=%.3g" % tuple(rs[f]["rough"] for f in smooth_fams),
-          "vs B6a=%.3g B6b=%.3g B8=%.3g (B7=%.3g)."
-          % (rs["B6a"]["rough"], rs["B6b"]["rough"], rs["B8"]["rough"],
-             rs["B7"]["rough"])]
+          "sin-exp N=200 noise 0 roughness (x1e3): S1=%.3g S2=%.3g S3=%.3g "
+          "S4=%.3g S5=%.3g" % tuple(rs[f]["rough"] for f in smooth_fams),
+          "vs S6a=%.3g S6b=%.3g S8=%.3g (S7=%.3g)."
+          % (rs["S6a"]["rough"], rs["S6b"]["rough"], rs["S8"]["rough"],
+             rs["S7"]["rough"])]
     vd("V4 sweeps", v4)
 
     # V5 extrapolation shape
@@ -1270,38 +1277,38 @@ def run(smoke=False):
         pr = {r["fam"]: r["probe"] for r in probe_rows}
         v5 = ["R4 cell (C-axis extrapolation behavior; [Rasmussen2006]/[KimeldorfWahba1970] GP",
               "reversion, [Xu2021] MLP linear far field, hull-constant trees).",
-              "(a) Hull-constancy - axis rays: B6a=%.4f B6b=%.4f B8=%.4f vs"
-              % (pr["B6a"][0], pr["B6b"][0], pr["B8"][0]),
-              "    B3=%.3f B1=%.3f B4=%.3f. Random rays: B6a=%.4f B6b=%.4f"
-              % (pr["B3"][0], pr["B1"][0], pr["B4"][0], pr["B6a"][1],
-                 pr["B6b"][1]),
-              "    B8=%.4f - SETTLED: exactly constant on axis-aligned"
-              % pr["B8"][1],
-              "    extension (B6 AND ALSO B8 - the R4 row should name both);",
+              "(a) Hull-constancy - axis rays: S6a=%.4f S6b=%.4f S8=%.4f vs"
+              % (pr["S6a"][0], pr["S6b"][0], pr["S8"][0]),
+              "    S3=%.3f S1=%.3f S4=%.3f. Random rays: S6a=%.4f S6b=%.4f"
+              % (pr["S3"][0], pr["S1"][0], pr["S4"][0], pr["S6a"][1],
+                 pr["S6b"][1]),
+              "    S8=%.4f - SETTLED: exactly constant on axis-aligned"
+              % pr["S8"][1],
+              "    extension (S6 AND ALSO S8 - the R4 row should name both);",
               "    only flattening-not-constant on generic directions at <=2x",
               "    hull (splits on the other coordinate keep firing).",
               "(b) Curvature bands (x1e3, near s1.1-1.4 -> far s1.6-1.9):",
-              "    B1 %.3g -> %.3g (CONSTANT curvature = the fitted quadratic's"
-              % (pr["B1"][2], pr["B1"][3]),
-              "    divergence signature); B7 %.3g -> %.3g and B3 %.3g -> %.3g"
-              % (pr["B7"][2], pr["B7"][3], pr["B3"][2], pr["B3"][3]),
+              "    S1 %.3g -> %.3g (CONSTANT curvature = the fitted quadratic's"
+              % (pr["S1"][2], pr["S1"][3]),
+              "    divergence signature); S7 %.3g -> %.3g and S3 %.3g -> %.3g"
+              % (pr["S7"][2], pr["S7"][3], pr["S3"][2], pr["S3"][3]),
               "    (both DECAY ~3x - flattening; at <=2x hull curvature alone",
-              "    cannot yet separate B7's asymptotic linearity [Xu2021]",
-              "    from B3's flattening); B6a %.3g -> %.3g (persistent plateau"
-              % (pr["B6a"][2], pr["B6a"][3]),
+              "    cannot yet separate S7's asymptotic linearity [Xu2021]",
+              "    from S3's flattening); S6a %.3g -> %.3g (persistent plateau"
+              % (pr["S6a"][2], pr["S6a"][3]),
               "    kinks).",
-              "(c) farVsMu at 2x hull: B3=%.3f B1=%.3f B4=%.3f B7=%.3f -"
-              % (pr["B3"][4], pr["B1"][4], pr["B4"][4], pr["B7"][4]),
+              "(c) farVsMu at 2x hull: S3=%.3f S1=%.3f S4=%.3f S7=%.3f -"
+              % (pr["S3"][4], pr["S1"][4], pr["S4"][4], pr["S7"][4]),
               "    the MLE'd Matern mean has NOT reverted to the train mean by",
-              "    2x hull (B3 is not the smallest here): mean-side reversion",
+              "    2x hull (S3 is not the smallest here): mean-side reversion",
               "    ([KimeldorfWahba1970], 'for large |t|') is ASYMPTOTIC in lengthscale",
               "    units, not operative at 1.2-2x hull - at this range the R4",
               "    honesty story lives on the VARIANCE side ([Rasmussen2006]), which",
               "    a mean-only harness does not measure.",
-              "(d) 1.2x-shell xnrmse (sin-exp N=200): B3=%.3g B1=%.3g B2=%.3g "
-              "B4=%.3g B7=%.3g B6a=%.3g B6b=%.3g"
+              "(d) 1.2x-shell xnrmse (sin-exp N=200): S3=%.3g S1=%.3g S2=%.3g "
+              "S4=%.3g S7=%.3g S6a=%.3g S6b=%.3g"
               % tuple(results[kg][f]["xnrmse"] for f in
-                      ["B3", "B1", "B2", "B4", "B7", "B6a", "B6b"])]
+                      ["S3", "S1", "S2", "S4", "S7", "S6a", "S6b"])]
         vd("V5 R4-extrapolation", v5)
 
     # V6 noise / R9
@@ -1309,31 +1316,31 @@ def run(smoke=False):
     kn5 = ("sin-exp", "lhs", 2, 800, 0.05)
     if kn5 in results:
         r0, r5 = results[kn0], results[kn5]
-        v6 = ["R9 cell (B4 row x noise axis: exact interpolation under noise;",
+        v6 = ["R9 cell (S4 row x noise axis: exact interpolation under noise;",
               "[Jin2001], [WangShan2007]; nugget-GP and poly robustness).",
               "sin-exp N=800, same design, noise 0 -> 5% of range:",
-              "  B4 exact-TPS nrmse %.4f -> %.4f (interpolates the noise;"
-              % (r0["B4"]["nrmse"], r5["B4"]["nrmse"]),
-              "  the 5%%-sigma floor is 0.05); B3 nugget %.4f -> %.4f;"
-              % (r0["B3"]["nrmse"], r5["B3"]["nrmse"]),
-              "  B1 poly2 %.4f -> %.4f (bias-floored, noise-insensitive);"
-              % (r0["B1"]["nrmse"], r5["B1"]["nrmse"]),
-              "  B2 spline %.4f -> %.4f." % (r0["B2"]["nrmse"], r5["B2"]["nrmse"]),
-              "kinked N=800: B4 %.4f -> %.4f; B3 %.4f -> %.4f."
-              % (results[("kinked", "lhs", 2, 800, 0.0)]["B4"]["nrmse"],
-                 results[("kinked", "lhs", 2, 800, 0.05)]["B4"]["nrmse"],
-                 results[("kinked", "lhs", 2, 800, 0.0)]["B3"]["nrmse"],
-                 results[("kinked", "lhs", 2, 800, 0.05)]["B3"]["nrmse"])]
+              "  S4 exact-TPS nrmse %.4f -> %.4f (interpolates the noise;"
+              % (r0["S4"]["nrmse"], r5["S4"]["nrmse"]),
+              "  the 5%%-sigma floor is 0.05); S3 nugget %.4f -> %.4f;"
+              % (r0["S3"]["nrmse"], r5["S3"]["nrmse"]),
+              "  S1 poly2 %.4f -> %.4f (bias-floored, noise-insensitive);"
+              % (r0["S1"]["nrmse"], r5["S1"]["nrmse"]),
+              "  S2 spline %.4f -> %.4f." % (r0["S2"]["nrmse"], r5["S2"]["nrmse"]),
+              "kinked N=800: S4 %.4f -> %.4f; S3 %.4f -> %.4f."
+              % (results[("kinked", "lhs", 2, 800, 0.0)]["S4"]["nrmse"],
+                 results[("kinked", "lhs", 2, 800, 0.05)]["S4"]["nrmse"],
+                 results[("kinked", "lhs", 2, 800, 0.0)]["S3"]["nrmse"],
+                 results[("kinked", "lhs", 2, 800, 0.05)]["S3"]["nrmse"])]
         vd("V6 R9-noise", v6)
 
     # V7 IC-2
     if ic2_stats:
-        v7 = ["IC-2 tolerance check (B6b/B7 rows x accuracy axis on irregular",
+        v7 = ["IC-2 tolerance check (S6b/S7 rows x accuracy axis on irregular",
               "noisy cells; source [McElfresh2023]). Approximate: N=800 is below the",
-              "class's 1k-10k window and B10 is not runnable in the pinned",
+              "class's 1k-10k window and S10 is not runnable in the pinned",
               "dependency set - this SUPPORTS, it does not settle."]
         for s, b6, b7, gap in ic2_stats:
-            v7.append("%s N=800 5%%: B6b %.4f vs B7 %.4f, |gap| %.4f (%s 0.03 "
+            v7.append("%s N=800 5%%: S6b %.4f vs S7 %.4f, |gap| %.4f (%s 0.03 "
                       "'a few percent')" % (s, b6, b7, gap,
                                             "<=" if gap <= 0.03 else ">"))
         vd("V7 IC-2", v7)
@@ -1348,8 +1355,8 @@ def run(smoke=False):
               "%+.3g." % (FAM_LABEL[worst[1]], worst[0], worst[2]),
               "No family collapses on the lattice at these orders; the lattice",
               "even helps the axis-aligned partition families on the step",
-              "surface (Delta B6a on step: %+.3g)."
-              % ([t[2] for t in lat_stats if t[0] == "step" and t[1] == "B6a"][0])]
+              "surface (Delta S6a on step: %+.3g)."
+              % ([t[2] for t in lat_stats if t[0] == "step" and t[1] == "S6a"][0])]
         vd("V8 DOE-lattice", v8)
 
     # V9 d=5
@@ -1357,14 +1364,14 @@ def run(smoke=False):
     if k5b in results:
         r5a, r5b = results[k5a], results[k5b]
         v9 = ["d=5 smooth check (B-axis d scaling; IC-1 at d=4-10).",
-              "N=200: B3 %.4f B4 %.4f B2 %.4f B1 %.4f | N=800: B3 %.4f B4 %.4f "
-              "B2 %.4f B1 %.4f" % (r5a["B3"]["nrmse"], r5a["B4"]["nrmse"],
-                                   r5a["B2"]["nrmse"], r5a["B1"]["nrmse"],
-                                   r5b["B3"]["nrmse"], r5b["B4"]["nrmse"],
-                                   r5b["B2"]["nrmse"], r5b["B1"]["nrmse"]),
+              "N=200: S3 %.4f S4 %.4f S2 %.4f S1 %.4f | N=800: S3 %.4f S4 %.4f "
+              "S2 %.4f S1 %.4f" % (r5a["S3"]["nrmse"], r5a["S4"]["nrmse"],
+                                   r5a["S2"]["nrmse"], r5a["S1"]["nrmse"],
+                                   r5b["S3"]["nrmse"], r5b["S4"]["nrmse"],
+                                   r5b["S2"]["nrmse"], r5b["S1"]["nrmse"]),
               "GP fit seconds N=200 (full) -> N=800 (sub-400 cap): %.1f -> "
               "%.1f - the budget cap in action; [Rasmussen2006] carries the O(n^3)"
-              % (r5a["B3"]["sec"], r5b["B3"]["sec"]),
+              % (r5a["S3"]["sec"], r5b["S3"]["sec"]),
               "ceiling this experiment does not re-measure."]
         vd("V9 d5-check", v9)
 
@@ -1477,7 +1484,7 @@ def run(smoke=False):
     # was never asked about; [V12] measures the design axis at d=5, including
     # the level anisotropy that was not expressible before this run.
     # ======================================================================
-    part_fams = [f for f in ("B6a", "B6b", "B8") if f in FAM_LABEL]
+    part_fams = [f for f in ("S6a", "S6b", "S8") if f in FAM_LABEL]
     smooth_d2 = [nm for nm in SMOOTH_SURFS if nm in SURFS and SURFS[nm].d == 2]
     slice_width = 1.0 / cfg["n_slices"]
 
@@ -1594,7 +1601,7 @@ def run(smoke=False):
         gap = HT_INSTANCE_BIS - _bm(k_d2)
         v11 = ["READ-OUT, not a new measurement (2026-08-21). Every number in this",
                "block comes from cells this file has carried since its first run.",
-               "[V9 d5-check] reported nrmse for B1-B4 only: it was silent on",
+               "[V9 d5-check] reported nrmse for S1-S4 only: it was silent on",
                "bisection and silent on the partition families, which is exactly",
                "where the thermal DOE worked instance's open disagreement lives. No cell",
                "was added or re-run for this block.",

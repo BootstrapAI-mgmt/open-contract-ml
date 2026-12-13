@@ -136,8 +136,8 @@ estimation principle rather than by function class.
 ## How this maps to the taxonomy
 
 A surrogate-family selector that reads the problem-spec format in
-`examples/problem-spec/` returns, for this instance, top-1 **B1**,
-admissible **{B1, B2, B4, B3}**, with **B6 / B8 / B10 excluded by R1**
+`examples/problem-spec/` returns, for this instance, top-1 **S1**,
+admissible **{S1, S2, S4, S3}**, with **S6 / S8 / S10 excluded by R1**
 — the hard filter, numbered as in section 2 of
 `examples/problem-spec/problem-spec-contract.md`, that reads
 `needs_inverse`, `needs_gradients` and `needs_smooth_sweeps`. (The
@@ -161,6 +161,6 @@ Ra ≈ 1708 enclosure criterion: [Bergman2017].
 **Companion material.** The contrast case worth reading next to this one
 is a problem described as a measured NVH rig — kinked and noisy, with
 no smoothness requirement — for which the same selection returns
-**B6**. The pair is the argument that the selection prefers whichever
+**S6**. The pair is the argument that the selection prefers whichever
 families survive the declared requirements, not whichever families are
 smooth.

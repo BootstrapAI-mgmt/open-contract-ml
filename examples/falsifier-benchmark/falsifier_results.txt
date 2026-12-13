@@ -16,6 +16,13 @@
   rules, numbered as in section 2 of
   examples/problem-spec/problem-spec-contract.md.
 
+[NOTE 2026-12-12: family ids renamed; the benchmark was not re-run]
+  falsifier_benchmark.py now prints the ten surrogate families as
+  S1-S10 and changes nothing it computes. This file keeps the labels
+  the original run printed: read B1-B10 as S1-S10, and B6a and B6b
+  as S6a and S6b. They are the surrogate families, not the B1-B8
+  architecture buckets that a manifest's taxonomy_cell names.
+
 ==============================================================================
 FALSIFIER BENCHMARK - scalar-surrogate taxonomy
 ==============================================================================

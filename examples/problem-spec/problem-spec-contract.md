@@ -191,9 +191,9 @@ included here; the first describes the dataset in
 
 | spec | what it is | expected verdict |
 |---|---|---|
-| thermal DOE | the 720-row full-factorial thermal DOE of the thermal DOE worked instance — inverse solve, sensitivities, smooth sweeps, Excel-tier deployment | **B1**, admissible {B1, B2, B4, B3} |
-| the selector's own problem | predict a family from a problem's shape | **B6**, admissible {B6} |
-| NVH rig peak SPL | a problem described as a measured NVH rig peak sound-pressure level: kinked, noisy, ~1,200 runs, no smoothness requirement | **B6**, admissible {B6, B7, B10} |
+| thermal DOE | the 720-row full-factorial thermal DOE of the thermal DOE worked instance — inverse solve, sensitivities, smooth sweeps, Excel-tier deployment | **S1**, admissible {S1, S2, S4, S3} |
+| the selector's own problem | predict a family from a problem's shape | **S6**, admissible {S6} |
+| NVH rig peak SPL | a problem described as a measured NVH rig peak sound-pressure level: kinked, noisy, ~1,200 runs, no smoothness requirement | **S6**, admissible {S6, S7, S10} |
 
 The first and third are the pair worth reading together. Same tool, same
 rules, opposite verdicts — because the requirements differ, not because the

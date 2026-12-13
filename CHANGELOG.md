@@ -7,6 +7,15 @@ implements are separate numbers: `opencontractml.__version__` is the first,
 
 ## [Unreleased]
 
+### Changed
+
+- The scalar-surrogate examples (`examples/falsifier-benchmark/`,
+  `examples/problem-spec/` and `examples/worked-cells/thermal-doe-worked-instance/`)
+  name the ten surrogate families `S1`–`S10` instead of `B1`–`B10`, so a family
+  id no longer reads like the architecture bucket of a `taxonomy_cell` id. The
+  falsifier's captured output keeps the labels its run printed, with a note
+  that maps them.
+
 ## [0.3.1] - 2026-10-25
 
 Implements contract 1.2 (no schema, vocabulary, or checker rule changes from

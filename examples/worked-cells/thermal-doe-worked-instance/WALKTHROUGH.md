@@ -111,9 +111,9 @@ cross-validation:
 
 | | family | what its estimation principle is, in one line |
 |---|---|---|
-| **B1** | quadratic | one global equation fitted to all the data at once |
-| **B6** | random forest | chop the space into boxes, average within each box |
-| **B7** | neural network | a smooth flexible function fitted by gradient descent |
+| **S1** | quadratic | one global equation fitted to all the data at once |
+| **S6** | random forest | chop the space into boxes, average within each box |
+| **S7** | neural network | a smooth flexible function fitted by gradient descent |
 
 Everything after that is measurement.
 
@@ -155,9 +155,9 @@ all three:
 
 | family | solves the inverse |
 |---|---|
-| B1 quadratic | **40 / 40** |
-| B6 forest | **3 / 40** |
-| B7 network | 25 / 40 |
+| S1 quadratic | **40 / 40** |
+| S6 forest | **3 / 40** |
+| S7 network | 25 / 40 |
 
 The forest's 37 failures split into 3 where its prediction never
 crosses 120 °C anywhere in the clearance range — there is no bracket, so
@@ -193,7 +193,7 @@ Four things this folder does **not** show.
    excludes them. Change the question to "predict the temperature of
    this design" and the forest is a perfectly reasonable answer. For a
    problem described as a measured NVH rig — kinked and noisy, with no
-   smoothness requirement — the same selection returns B6. Read the two
+   smoothness requirement — the same selection returns S6. Read the two
    together or you will draw the wrong conclusion from this one.
 2. **It does not show that the quadratic is accurate because it is a
    quadratic.** See §3b. It is accurate because somebody wrote down the
@@ -255,7 +255,7 @@ One further result the taxonomy does not predict: **the network fails 15 of 40
 inverses on a 0.40 °C held-out error.** The inverse requirement is
 tighter than the accuracy requirement — being right to half a degree is
 not the same as putting the root in the right place. The taxonomy keeps
-B7 out of the admissible set for a different reason (tuning cost). The
+S7 out of the admissible set for a different reason (tuning cost). The
 conclusion survives; the mechanism the taxonomy gives for it is not the
 only one operating.
 
@@ -329,13 +329,13 @@ named candidates and a runtime cost, rather than a blank.
 - **`examples/problem-spec/`** — the format for asking the same
   question about *your* problem: a filled problem spec is what a
   surrogate-family selector reads. For this instance the taxonomy's
-  rule-by-rule walk runs: R1 excludes B6/B8/B10; P1 puts B1 first; the
-  tie-break lands on B1 quadratic with an admissible set of
-  {B1, B2, B4, B3}. Everything you just watched is one row of that walk.
+  rule-by-rule walk runs: R1 excludes S6/S8/S10; P1 puts S1 first; the
+  tie-break lands on S1 quadratic with an admissible set of
+  {S1, S2, S4, S3}. Everything you just watched is one row of that walk.
 - **`examples/falsifier-benchmark/`** — the measurement the
   taxonomy's tolerances rest on, and the thing §7 above disagrees with.
 - **The other worked cells** — if what you actually want is to build a
-  surrogate rather than choose one, `peak-temperature` is the thermal B1
+  surrogate rather than choose one, `peak-temperature` is the thermal bucket B1
   example and the closest sibling to this folder's physics.
 
 ---
