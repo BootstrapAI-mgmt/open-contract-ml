@@ -1,0 +1,40 @@
+# One number from a few numbers: the load at which a hollow strut buckles.
+# A textbook problem. No such study was made, and the number of runs is made up.
+spec_version: "2.0"
+problem_name: buckling load of a hollow strut
+notes: >-
+  A straight round tube is pushed at both ends. Six inputs change: length,
+  outer diameter, wall thickness, the stiffness of the joint at each end, and
+  the material, which is picked from a list. Euler's formula gives the load
+  when each joint is either free to turn or fixed.
+
+goal: predict
+learns_from: runs
+
+outputs:
+  - name: buckling_load
+    units: kN
+    form: single
+    values: real
+    components: scalar
+
+inputs:
+  choices: 1                              # the material: steel or aluminium
+  others: []
+
+response_class: known_physics_low_order   # close to linear in the logarithms
+deterministic: yes
+noise: none
+doe: space_filling
+N_bin: small                              # 120 runs
+d_bin: d4_10                              # six inputs, the material among them
+needs_inverse: no
+needs_gradients: no
+needs_smooth_sweeps: yes                  # the load is plotted against the length
+needs_monotonicity: yes                   # a thicker wall never lowers the load
+needs_native_uq: no
+conformal_ok: yes
+needs_honest_extrapolation: no
+deployment_tiny: yes                      # it goes into a spreadsheet
+needs_equation_interpretability: no
+low_tuning_budget: yes

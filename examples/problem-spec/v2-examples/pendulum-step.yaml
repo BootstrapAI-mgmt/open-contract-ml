@@ -1,0 +1,49 @@
+# One step of a moving system: a driven pendulum, judged on a long run.
+# A textbook problem. No such study was made, and the number of runs is made up.
+spec_version: "2.0"
+problem_name: one step of a driven pendulum
+notes: >-
+  A motor turns a damped pendulum. The model takes the angle and the speed now,
+  the torque of the motor and the damping, and gives the angle and the speed
+  0.02 seconds later. It is then called again with its own answer, a thousand
+  times for a run of 20 seconds.
+
+goal: predict
+learns_from: runs
+
+outputs:
+  - name: motion
+    description: the angle in rad and the speed in rad/s
+    form: curve
+    values: real
+    components: several
+    n_components: 2
+    over: [time]
+    size: [1000]
+    returns: next_step
+    judged_on: whole_history              # the whole run of 20 seconds has to be right
+
+inputs:
+  choices: 0
+  others:
+    - form: state
+      description: the angle and the speed now
+      values: real
+      size: [2]
+
+response_class: smooth_nonlinear
+deterministic: yes
+noise: none
+doe: space_filling                        # starting states, torques and dampings, spread by a plan
+N_bin: small                              # 200 runs of 20 seconds; the steps are not counted
+d_bin: d1_3                               # the torque and the damping
+needs_inverse: no
+needs_gradients: yes                      # a controller is designed with the model's slopes
+needs_smooth_sweeps: no
+needs_monotonicity: no
+needs_native_uq: no
+conformal_ok: yes
+needs_honest_extrapolation: yes           # a state that no run came near is flagged
+deployment_tiny: yes                      # it runs in a small stand-alone program
+needs_equation_interpretability: no
+low_tuning_budget: no

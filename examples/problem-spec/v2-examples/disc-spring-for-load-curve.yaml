@@ -1,0 +1,42 @@
+# A search for inputs: the disc spring that gives a wanted load curve.
+# A textbook problem. No such study was made, and the number of tests is made up.
+spec_version: "2.0"
+problem_name: disc spring for a wanted load curve
+notes: >-
+  A disc spring is a shallow cone that is pressed flat. The user draws the
+  force that is wanted over the travel, and the model proposes four dimensions:
+  the outer diameter, the inner diameter, the thickness and the height of the
+  cone. It learns from springs that were pressed in a testing machine.
+
+goal: find_inputs
+learns_from: runs
+
+outputs:
+  - name: force                           # what has to meet the target
+    units: N
+    form: curve
+    values: real
+    components: scalar
+    over: [variable]                      # the travel, from free to flat
+    size: [21]
+
+inputs:                                   # what is to be proposed
+  choices: 0
+  others: []
+
+response_class: smooth_nonlinear
+deterministic: no
+noise: low                                # two tests of one spring differ a little
+doe: full_factorial                       # three levels of each dimension
+N_bin: small                              # 81 springs
+d_bin: d4_10                              # four dimensions
+needs_inverse: no                         # the model proposes; nobody solves it backwards
+needs_gradients: no
+needs_smooth_sweeps: no
+needs_monotonicity: no
+needs_native_uq: no
+conformal_ok: yes
+needs_honest_extrapolation: yes           # a target that no tested spring came near is flagged
+deployment_tiny: no
+needs_equation_interpretability: no
+low_tuning_budget: yes

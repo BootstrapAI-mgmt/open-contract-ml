@@ -1,0 +1,45 @@
+# A field on a fixed grid: the deflection of a plate under a patch of pressure.
+# A textbook problem. No such study was made, and the number of runs is made up.
+spec_version: "2.0"
+problem_name: deflection of a plate under a patch of pressure
+notes: >-
+  A rectangular plate rests on simple supports along its four edges, and a
+  uniform pressure acts on a square patch of it. Eight numbers change: the two
+  sides of the plate, its thickness, its elastic modulus, the pressure, the two
+  coordinates of the middle of the patch, and the side of the patch.
+
+goal: predict
+learns_from: runs
+
+outputs:
+  - name: deflection
+    units: mm
+    form: field
+    values: real
+    components: scalar
+    over: [grid]
+    size: [1681]                          # 41 by 41 points
+    layout: same_every_case               # stretched with the plate; the points keep their numbers
+    at: node
+    new_points: no                        # wanted on these 41 by 41 points
+
+inputs:
+  choices: 0
+  others: []
+
+response_class: smooth_nonlinear
+deterministic: yes
+noise: none
+doe: space_filling
+N_bin: large                              # 10,000 runs of a quick solver
+d_bin: d4_10                              # eight numbers
+needs_inverse: no
+needs_gradients: yes                      # an optimiser moves the patch along the model's slopes
+needs_smooth_sweeps: no
+needs_monotonicity: no
+needs_native_uq: no
+conformal_ok: yes
+needs_honest_extrapolation: yes           # a plate outside the range of the runs is flagged
+deployment_tiny: no
+needs_equation_interpretability: no
+low_tuning_budget: no

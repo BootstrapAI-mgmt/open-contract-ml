@@ -1,0 +1,51 @@
+# Numbers from a shape: how a bar takes torsion, from a picture of its section.
+# A textbook problem. No such study was made, and the number of runs is made up.
+spec_version: "2.0"
+problem_name: torsion constant of a bar from a picture of its section
+notes: >-
+  The section of a straight bar is a picture of 64 by 64 cells, each full or
+  empty, and every picture has the same scale. The torsion constant and the
+  largest shear stress follow from one solution of the torsion problem and have
+  to fit each other, so one model gives both. The stress is given for a torque
+  of one, so the torque is not an input.
+
+goal: predict
+learns_from: runs
+
+outputs:
+  - name: torsion_constant
+    units: mm^4
+    form: single
+    values: real
+    components: scalar
+  - name: largest_shear_stress_per_torque
+    units: 1/mm^3
+    form: single
+    values: real
+    components: scalar
+
+inputs:
+  choices: 0
+  others:
+    - form: shape
+      given_as: grid_image
+      description: the section, one number for each cell
+      over: [grid]
+      size: [4096]                        # 64 by 64 cells
+
+response_class: discontinuous             # a slit through a closed wall takes most of the stiffness away
+deterministic: yes
+noise: none
+doe: observational                        # sections taken from catalogues and old drawings
+N_bin: medium                             # 2,000 sections
+d_bin: d0                                 # the picture is the only input
+needs_inverse: no
+needs_gradients: no
+needs_smooth_sweeps: no
+needs_monotonicity: no
+needs_native_uq: no
+conformal_ok: yes
+needs_honest_extrapolation: yes           # a kind of section that the runs do not hold is flagged
+deployment_tiny: no
+needs_equation_interpretability: no
+low_tuning_budget: no

@@ -24,6 +24,7 @@ module                           needs
 ``opencontractml.verify``        nothing (PyYAML read opportunistically)
 ``opencontractml.manifest``      pyyaml, jsonschema, pydantic
 ``opencontractml.model_card``    pyyaml
+``opencontractml.problem_spec``  nothing (pyyaml for a version 2 spec in YAML)
 ``opencontractml.safe_artifact`` nothing
 ``opencontractml.gate``          ``[gate]``: numpy, pandas, scikit-learn
 ``opencontractml.corpus_gate``   ``[gate]``

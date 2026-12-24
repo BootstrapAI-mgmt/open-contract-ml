@@ -122,6 +122,7 @@ because a consumer *validating* a package does not need a training stack to do i
 |---|---|
 | `opencontractml.verify` | nothing (PyYAML used if importable) |
 | `opencontractml.manifest`, `.model_card` | pyyaml, jsonschema, pydantic |
+| `opencontractml.problem_spec` | nothing (PyYAML for a version 2 spec in YAML) |
 | `opencontractml.safe_artifact` | nothing |
 | `opencontractml.gate`, `.corpus_gate` | `[gate]` |
 | `opencontractml.safeload` | `[tensors]` |
@@ -147,6 +148,7 @@ examples/reference-field-package/   a worked conformant instance whose output is
 examples/build_reference_field_package.py  writes that package from a seeded corpus; --check rebuilds it
 examples/worked-cells/              nine worked data contracts with synthetic datasets
 examples/falsifier-benchmark/       the adversarial benchmark
+examples/problem-spec/              the problem spec, a form for what a surrogate model must answer, and six filled ones; opencontractml.problem_spec checks it
 tests/fixtures/producer_packages/   copies of real producer packages, checked in CI
 PROVENANCE.yaml                     where every file in this repo came from
 CHANGELOG.md                        what changed in each release

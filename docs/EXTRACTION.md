@@ -31,8 +31,8 @@ Stated plainly rather than left to be discovered.
    a packaged executable or a comparison script; none of that software ships
    here, and each walkthrough says so at the top. The worked cells remain
    useful as worked data contracts with synthetic datasets, but do not read
-   them as runnable end to end. In the same way, the problem-spec format in
-   `examples/problem-spec/` is read by a surrogate-family selector that is not
+   them as runnable end to end. In the same way, the version 1 sheet in
+   `examples/problem-spec/` speaks of a surrogate-family selector that is not
    included. The fix is to re-point the training step at
    `examples/reference-package/`, to end each walkthrough at the data contract
    and hand off to the gate engine, or to ship a minimal open reference

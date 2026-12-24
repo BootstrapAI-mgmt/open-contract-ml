@@ -1,0 +1,43 @@
+# A complex curve over frequency: how the tip of a beam answers a force.
+# A textbook problem. No such study was made, and the number of runs is made up.
+spec_version: "2.0"
+problem_name: response of a cantilever beam over frequency
+notes: >-
+  A beam is clamped at one end and carries a small mass at the other. A force
+  that varies as a sine acts at the tip, and the answer is the displacement of
+  the tip for a force of one, with its phase. Six inputs change: length, width,
+  height, the mass at the tip, the damping ratio, and the material, which is
+  picked from a list.
+
+goal: predict
+learns_from: runs
+
+outputs:
+  - name: tip_displacement_per_force
+    units: mm/N
+    form: curve
+    values: complex                       # size and phase both matter
+    components: scalar
+    over: [frequency]
+    size: [400]                           # the same 400 frequencies in every run
+
+inputs:
+  choices: 1                              # the material: steel, aluminium or brass
+  others: []
+
+response_class: smooth_nonlinear
+deterministic: yes
+noise: none
+doe: space_filling
+N_bin: small                              # 150 beams
+d_bin: d4_10                              # six inputs, the material among them
+needs_inverse: no
+needs_gradients: yes                      # an optimiser lowers the first peak along the model's slopes
+needs_smooth_sweeps: yes                  # the first peak is followed as the beam gets longer
+needs_monotonicity: no
+needs_native_uq: yes                      # every answer carries a band
+conformal_ok: no                          # and the band comes from the model itself
+needs_honest_extrapolation: no
+deployment_tiny: no
+needs_equation_interpretability: no
+low_tuning_budget: yes

@@ -11,11 +11,13 @@ The Contract (`docs/spec/CONTRACT-v1.md`) and its checker
 (`src/opencontractml/verify.py`, standard library only); the package-v1
 validators (`manifest.py`, `model_card.py`); a scalar gate engine (`gate.py`,
 `corpus_gate.py`, `train_b1.py`); two safe loaders (`safe_artifact.py`,
-`safeload.py`); a conformant reference package (`examples/reference-package/`)
-and a conformant field package with the builder that writes it
-(`examples/reference-field-package/`, `examples/build_reference_field_package.py`);
-and copies of producer packages the checker must keep accepting
-(`tests/fixtures/producer_packages/`).
+`safeload.py`); the checker of the problem spec, a form for what a surrogate
+model must answer (`problem_spec.py`; its sheet, blank form and filled specs are
+in `examples/problem-spec/`); a conformant reference package
+(`examples/reference-package/`) and a conformant field package with the builder
+that writes it (`examples/reference-field-package/`,
+`examples/build_reference_field_package.py`); and copies of producer packages
+the checker must keep accepting (`tests/fixtures/producer_packages/`).
 
 ## Commands
 
@@ -28,6 +30,7 @@ python -m opencontractml.verify check --smoke examples/reference-field-package
 python examples/build_reference_field_package.py --check   # the field package rebuilds byte for byte
 python -m opencontractml.verify rules
 python -m opencontractml.manifest examples/brake_disc_tmf_v1
+python -m opencontractml.problem_spec check examples/problem-spec/*-template.yaml examples/problem-spec/v2-examples/*.yaml
 python -m build
 ```
 
@@ -58,6 +61,11 @@ yours to explain.
   never edited by hand; `tests/test_taxonomy_cells.py` holds it to its own grammar
   and counts, and `tests/test_contract_schema.py` holds the manifest schemas'
   pattern to that grammar.
+- **One problem spec in four parts.** The sheet, the schema, the checker and the
+  blank form have the same fields and values, explain them in the same words and
+  count the same limits: a change to one is a change to all four. Every check has
+  a planted defect that it alone refuses, and a version 1 sheet keeps its sixteen
+  answers (`tests/test_problem_spec.py`).
 - **Producer findings.** A producer fixture the checker rejects is recorded in
   `tests/fixtures/producer_packages/known-findings.json`, not edited; each copy
   must produce exactly the findings recorded for it.

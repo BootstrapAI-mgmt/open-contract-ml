@@ -19,16 +19,16 @@ authored:
     weekly and on demand), then builds the wheel and drives the installed checker from outside the
     checkout so that a packaging fault cannot hide behind a green source-tree run; on a pull request it
     also runs the benchmark problems the change touches at their smallest settings
-  sha256: b602916dbc071f0f73b5d98c043d51df2fd7ae88fd4fe7515db99fb47949bfd5
+  sha256: 8a5ca8f0343ce99abc0d8b707260196b9a6263120f25a9fd623188ef7a4c6c0e
 - path: .gitignore
   why: build/venv/cache exclusions
   sha256: 38c5a9d7013ee239145bf21a49ac5006eb48f7f5b2f1057a5e6aef6a44fbd44a
 - path: CHANGELOG.md
   why: what changed in each release, newest first; the sdist carries it
-  sha256: b3e3c5202fbe2d3cac33b75d0172588250595e88d48f01edda45c02046fba9ae
+  sha256: d4d0832a888b25c94d817dcf096ba1b081256c604c28de2ecdd82f35b8a03438
 - path: CLAUDE.md
   why: notes for coding agents - the commands, what the tests enforce and what never to do here
-  sha256: 2ae60bc7728350f10e7b75f751578ca9ace514d10909f4b49a56c2bb0f8701a9
+  sha256: 8447824563dea62e9c7e55f3aed95e78f827d1fd319ed9e462ea0e787f85dd8e
 - path: CONTRIBUTING.md
   why: how to set up, run the checks and propose a change, including an amendment to the Contract
   sha256: 3f972a81a6f99e92d84c8b505e8df19c03e6b921f8f7eff6bdfe6a3118b9c5bd
@@ -38,7 +38,7 @@ authored:
 - path: MANIFEST.in
   why: 'what the sdist carries beyond the package: the changelog, its tests, and the example and fixture
     files those tests read'
-  sha256: 0537ee6089ea750845ecf9e989818ad3a672c40771c88776b7bd323ded281c5c
+  sha256: 1ce3641a26dd95a560854b8de5d1fa7977874ae763632f704f41529a2cb9ee3e
 - path: NOTICE
   why: copyright notice; reproduces the MIT notice safeload.py arrives under
   sha256: 93422d79dca301d8b309a19da3f79a31a0fe450cc5d14a0606ec7ea09a347706
@@ -47,13 +47,13 @@ authored:
   sha256: null
 - path: README.md
   why: what the Contract is and how to verify a package
-  sha256: e8dc24cc8f8ee47931f9c0b402a572a1f8b692b06d1815ff3c9606191599de6a
+  sha256: b7f1e62ac88487e768df24a4b3fd302b702665643f370af43b31c9a3440b4182
 - path: SECURITY.md
   why: how to report a vulnerability, and the safe-loading policy
   sha256: 2cd546fd9e9a56421e9a298c916a712e19c01e736dece9007029b50b8dd1e893
 - path: docs/EXTRACTION.md
   why: where the files came from, and the known gaps in what is here
-  sha256: ed55db50891bac9fcc0cf50d40384a5ae77972753bae34e83da3a1523ec25257
+  sha256: fff7394a14f600f6e2e44655c3127767a62429415477a0523d61ab90ab005594
 - path: docs/REFERENCES.md
   why: the repository's bibliography; every [Key] citation resolves to an entry here
   sha256: 3dc9f6620a72ad4e4e9b2d2ddba1fd8f194a6592a1f048dd5574ce4c9d20d695
@@ -185,6 +185,33 @@ authored:
   why: the format of the falsifier benchmark's results tables, their seal, and the tolerance a fresh run is
     held to
   sha256: 86c256ea1d49693cee42e0270958cd1ea171d1fad9e56dd6265a49a5ec109f83
+- path: examples/problem-spec/problem-spec-v2-contract.md
+  why: the problem spec, version 2 - every field and value of the form that says what a surrogate
+    model must answer
+  sha256: 8bc007ebe0dfd5c917f1ba9c3bc3dc156ccf81fc5fec78643330190311dfd529
+- path: examples/problem-spec/problem-spec-v2-template.yaml
+  why: the blank form of the problem spec, version 2
+  sha256: 5c8aa14102a0327acc4077a6352d2348eb3be7790ba176776acdfd76a25628d8
+- path: examples/problem-spec/v2-examples/bar-torsion-from-section.yaml
+  why: filled problem spec - numbers from a shape, the torsion constant of a bar from a picture of
+    its section
+  sha256: 380199c25140b27a8602c63f7ab7fb5c82238e7cb36a3c9fa386c179a3d1010c
+- path: examples/problem-spec/v2-examples/beam-tip-response.yaml
+  why: filled problem spec - a complex curve over frequency, the response of a beam's tip
+  sha256: 64106d39b7ec361bf9ee3ab46190538ad0641815bb4076189505d6696ae37c84
+- path: examples/problem-spec/v2-examples/disc-spring-for-load-curve.yaml
+  why: filled problem spec - a search for inputs, the disc spring that gives a wanted load curve
+  sha256: 1fcfaf6d427027ecb3ac2a44243180cdceb8868de51c65e249bb51771085b29f
+- path: examples/problem-spec/v2-examples/pendulum-step.yaml
+  why: filled problem spec - one step of a moving system, a driven pendulum
+  sha256: ade3e6963efee321069b3be625d93ff70e52a6be30fcd497375bf53960c7c744
+- path: examples/problem-spec/v2-examples/plate-deflection-field.yaml
+  why: filled problem spec - a field on a fixed grid, the deflection of a plate under a patch of
+    pressure
+  sha256: 4276e437df9e3b061f7fe70363a3afc09aacb31e094d8a4b42e7c5deedf945f3
+- path: examples/problem-spec/v2-examples/strut-buckling-load.yaml
+  why: filled problem spec - one number from a few numbers, the buckling load of a hollow strut
+  sha256: 2978b6070a933f5a003e25192821e9e6949ffcdf424d617b832669b030104726
 - path: examples/reference-field-package/manifest.yaml
   why: the manifest of the reference field package, written by examples/build_reference_field_package.py
   sha256: 4e93a28e060ebcec1978206bfe34b5f51fbfec858edc5372a0ec3e6c3ab900d4
@@ -208,7 +235,11 @@ authored:
   sha256: 517b70a2b330eeaabe29db175200ace11209c0ed8af8206857fb211f3c035a44
 - path: src/opencontractml/__init__.py
   why: package root; lazily re-exports the checker
-  sha256: 3b0c8af0023c0bf8582728e047a81e6dd38b57fe3f470abd2457e300de696983
+  sha256: 30fddbddd099404c3f922eff570913ce3051499ce38196be1428c3e7b26cfee5
+- path: src/opencontractml/problem_spec.py
+  why: reads and checks a problem spec, version 2 or a version 1 sheet; standard library only but
+    for the YAML reader
+  sha256: f88313f29ddfb67cf6f5b8d47ee709dc301ae297ce0f1777ed2a050c02ea1b9c
 - path: src/opencontractml/schemas/contract-v1/conformance-record.schema.json
   why: the JSON Schema of the conformance record that open-contract-ml check --json writes, every rule id
     of the checker required
@@ -216,6 +247,9 @@ authored:
 - path: src/opencontractml/schemas/contract-v1/taxonomy-cells.json
   why: the pinned copy of the cell vocabulary a manifest's taxonomy_cell is checked against, ids and counts only, written whole from the maintainer's registry
   sha256: 212d67840675079746d3bc8f4f42f2441a365ac4f921e5c5d1ab1db5817ba4c1
+- path: src/opencontractml/schemas/problem-spec-v2/problem-spec.schema.json
+  why: the structure of a problem spec, version 2, as the checker applies it; travels in the wheel
+  sha256: fe30300507db8a8dbcbdd49ebd553dcc5ffea805063405e1461c852c39f47a41
 - path: tests/fixtures/producer_packages/README.md
   why: what the producer fixture packages are, how CI checks them, and how a copy differs from what its
     producer shipped
@@ -269,6 +303,10 @@ authored:
 - path: tests/test_link_integrity.py
   why: the dangling-pointer gate; no markdown link may resolve outside the shipped tree
   sha256: 3befb774def7b5a5c8b7411c6124167208bd78bde8536e64997b9554f3512fc4
+- path: tests/test_problem_spec.py
+  why: a planted defect for every check of the problem spec; the sheet, the schema, the checker
+    and the blank form agree; a version 1 sheet keeps its sixteen answers
+  sha256: e047c2a1d17d055578ba11b8bf0e6a5511705fc4d46bc2edfe85292bc4e4f424
 - path: tests/test_producer_fixtures.py
   why: 'the producer-fixture gate: every pinned producer package must pass the checker or fail exactly as
     known-findings.json records, and keep its honest FAIL'

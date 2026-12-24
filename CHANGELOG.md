@@ -9,6 +9,12 @@ implements are separate numbers: `opencontractml.__version__` is the first,
 
 ### Added
 
+- Problem spec version 2, a form that says what a surrogate model must answer when
+  that is a field, a curve or a set of proposed inputs as well as one number. The
+  sheet, a blank form and six filled specs are in `examples/problem-spec/`.
+  `python -m opencontractml.problem_spec check FILE` checks a spec.
+  `python -m opencontractml.problem_spec upgrade FILE` writes a version 1 sheet as
+  a version 2 document, its sixteen answers unchanged.
 - `falsifier_benchmark.py --changed-from <git revision>` limits a run to the
   problems a change touches. A new CI job uses it to run those problems at their
   smallest settings on every pull request.

@@ -1,0 +1,135 @@
+# Problem spec, version 2: blank form
+# =============================================================================
+# Say what a surrogate model has to do, then check the file:
+#
+#     python -m opencontractml.problem_spec check my-problem.yaml
+#
+# problem-spec-v2-contract.md, beside this file, explains every field and value.
+#
+# The form is valid as it stands, but none of its answers is yours yet, so all of
+# them are listed under "assumed", at the end. Give your answer, then take its
+# path off that list.
+#
+# A line that starts with "# " and a field name is a field that only some
+# problems need. Take the "# " away to use it. The words after the second "#" are
+# the values it can have.
+# =============================================================================
+
+spec_version: "2.0"
+problem_name: my problem
+# author: who filled this in
+# notes: anything a reader should know
+# date: when
+
+# -- What the model is for ----------------------------------------------------
+goal: predict               # predict | find_inputs | make_samples
+learns_from: runs           # runs | runs_and_equations
+
+# -- What comes out: one entry for each thing predicted, the main one first ----
+outputs:
+  - name: my_output
+    # description: what it is
+    # units: mm             # a value without units writes 1
+    form: single            # single | curve | field | amplitudes | equation | shape
+    # A single value, a curve and a field say what each value is.
+    values: real            # real | complex | label
+    components: scalar      # scalar | vector | symmetric_tensor | matrix | several
+    # n_components: 2       # with matrix and several: how many numbers each value has
+    # labels:               # with label
+    #   count: 2            # how many classes
+    #   ordered: no         # yes | no
+    # A field and a curve say what the values run along. A field names at least one place,
+    #   grid | mesh | points | particles | contacts | directions | distance
+    # and may name lines too. A curve names lines and no place.
+    #   time | step | frequency | variable | list
+    # over: [grid, time]    # the words above; variable and list may be written twice
+    # size: [4096, 200]     # about how many values along each word of over
+    # A field, and only a field, says the next three. The last one may be left out.
+    # layout: same_every_case   # same_every_case | differs_by_case | changes_during_run
+    # new_points: no        # yes | no
+    # at: node              # node | cell
+    # An answer over time or step says what one call gives back, and what makes it good.
+    # returns: next_step    # whole_history | next_step | rate
+    # judged_on: one_call   # one_call | whole_history ; with next_step and rate
+    # Amplitudes, and only amplitudes, say what they stand for.
+    # rebuilds:
+    #   - name: full_answer
+    #     form: field       # curve | field
+    #     values: real      # real | complex | label
+    #     components: several   # scalar | vector | symmetric_tensor | matrix | several
+    #     n_components: 2   # with matrix and several
+    #     labels:           # with label
+    #       count: 2        # how many classes
+    #       ordered: no     # yes | no
+    #     over: [mesh]      # the words above
+    #     size: [20000]     # about how many values along each word of over
+    #     layout: same_every_case   # same_every_case | differs_by_case | changes_during_run
+    #     by: any           # fixed_formula | any
+    #     shapes: not_given # given | not_given
+
+# -- What goes in ---------------------------------------------------------------
+inputs:
+  choices: 0                # how many of the inputs that d_bin counts are a pick from a list
+  others: []                # one entry for each input that is neither a number nor a pick
+  #  - form: shape          # history | recording | profile | field | shape | particles | state
+  #    given_as: grid_image # points | surface_mesh | grid_image | cad ; with shape
+  #    description: what it is
+  #    values: real         # real | complex | label
+  #    components: scalar   # scalar | vector | symmetric_tensor | matrix | several
+  #    n_components: 2      # with matrix and several
+  #    labels:              # with label
+  #      count: 2           # how many classes
+  #      ordered: no        # yes | no
+  #    over: [grid]         # the words above
+  #    size: [4096]         # without over, one number: how many numbers are handed over
+  #    layout: same_every_case   # same_every_case | differs_by_case | changes_during_run
+# order_matters: yes        # yes | no ; needed when an input is a history
+
+# -- The sixteen answers ----------------------------------------------------------
+# How the answer changes from case to case.
+response_class: unknown     # known_physics_low_order | smooth_nonlinear | kinked_nonsmooth | discontinuous | unknown
+# Does running a case again give the same answer? yes goes with none; no goes
+# with low or high.
+deterministic: yes          # yes | no
+noise: none                 # none | low | high
+# How the cases were chosen, how many there are, and how many plain inputs change
+# from case to case. A tiny N_bin is under 30 cases, a small one 30 to 300, a medium
+# one more than 300 and up to 5,000, and a large one over 5,000. d4_10 is 4 to 10
+# inputs, and so on.
+doe: space_filling          # full_factorial | space_filling | observational
+N_bin: small                # tiny | small | medium | large
+d_bin: d4_10                # d0 | d1_3 | d4_10 | d11_20 | d21_100 | d101_up
+# Answer yes only for what you will really do or need.
+needs_inverse: no           # yes | no ; solved backwards numerically?
+needs_gradients: no         # yes | no ; will something differentiate the model?
+needs_smooth_sweeps: no     # yes | no ; will somebody read a trend off a fine sweep?
+needs_monotonicity: no      # yes | no ; is an answer that moves the wrong way invalid?
+needs_native_uq: no         # yes | no ; an uncertainty band on every answer?
+conformal_ok: yes           # yes | no ; may the band and the out-of-range guard be added afterwards?
+needs_honest_extrapolation: no        # yes | no ; must a query out of range be flagged?
+deployment_tiny: no         # yes | no ; will it ship in a spreadsheet or a small program?
+needs_equation_interpretability: no   # yes | no ; do you have to hand over a readable equation?
+low_tuning_budget: yes      # yes | no ; is there little or no time to tune it?
+
+# -- The answers you had to guess --------------------------------------------------
+assumed:
+  - goal
+  - learns_from
+  - outputs
+  - inputs
+  - response_class
+  - deterministic
+  - noise
+  - doe
+  - N_bin
+  - d_bin
+  - needs_inverse
+  - needs_gradients
+  - needs_smooth_sweeps
+  - needs_monotonicity
+  - needs_native_uq
+  - conformal_ok
+  - needs_honest_extrapolation
+  - deployment_tiny
+  - needs_equation_interpretability
+  - low_tuning_budget

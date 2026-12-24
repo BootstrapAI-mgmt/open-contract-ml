@@ -1,0 +1,688 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/BootstrapAI-mgmt/open-contract-ml/schemas/problem-spec-v2/problem-spec.schema.json",
+  "title": "Problem spec, version 2",
+  "description": "What a surrogate model must answer, written down before one is built: what it is for, what comes out, what goes in, and what will be done with it. It describes the problem and never a method. What JSON Schema cannot state is in opencontractml.problem_spec, which is the authority. A version 1 sheet, the sixteen answers alone, is read as one real number predicted from plain numbers. true and false stand for yes and no, because many YAML readers turn one into the other.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "spec_version",
+    "goal",
+    "learns_from",
+    "outputs",
+    "inputs",
+    "response_class",
+    "deterministic",
+    "noise",
+    "doe",
+    "N_bin",
+    "d_bin",
+    "needs_inverse",
+    "needs_gradients",
+    "needs_smooth_sweeps",
+    "needs_monotonicity",
+    "needs_native_uq",
+    "conformal_ok",
+    "needs_honest_extrapolation",
+    "deployment_tiny",
+    "needs_equation_interpretability",
+    "low_tuning_budget"
+  ],
+  "properties": {
+    "spec_version": {
+      "type": "string",
+      "pattern": "^2\\.0$(?!\\n)",
+      "description": "Write 2.0. A document without this field is read as a version 1 sheet."
+    },
+    "problem_name": {
+      "type": "string",
+      "description": "Free text."
+    },
+    "author": {
+      "type": "string",
+      "description": "Free text."
+    },
+    "notes": {
+      "type": "string",
+      "description": "Free text."
+    },
+    "date": {
+      "type": "string",
+      "description": "Free text."
+    },
+    "goal": {
+      "type": "string",
+      "enum": [
+        "predict",
+        "find_inputs",
+        "make_samples"
+      ],
+      "description": "What the model is for. predict: give the outputs of a case nobody has run. find_inputs: the model itself proposes inputs whose outputs meet a target. make_samples: make new, realistic examples like the ones you have."
+    },
+    "learns_from": {
+      "type": "string",
+      "enum": [
+        "runs",
+        "runs_and_equations"
+      ],
+      "description": "What there is to learn from. runs: results of runs or tests. runs_and_equations: those, and the governing equations with their boundary conditions, complete."
+    },
+    "outputs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "form"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$(?!\\n)",
+            "description": "A short name that no other output has: letters a to z and A to Z, digits, _ . and -, starting with a letter or _."
+          },
+          "description": {
+            "type": "string",
+            "description": "Free text."
+          },
+          "units": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The units; a value without units writes 1."
+          },
+          "form": {
+            "type": "string",
+            "enum": [
+              "single",
+              "curve",
+              "field",
+              "amplitudes",
+              "equation",
+              "shape"
+            ],
+            "description": "What one case gives. single: one value, or one short vector or group. curve: values along something that is not a place, such as a sound level over frequency. field: values at places. amplitudes: a short list of numbers that stands for a whole field or curve. equation: a readable equation, handed over as such. shape: a geometry."
+          },
+          "values": {
+            "type": "string",
+            "enum": [
+              "real",
+              "complex",
+              "label"
+            ],
+            "description": "What each value is. real: an ordinary number. complex: a number with a size and a phase, or a real and an imaginary part, both of which matter. label: one of a fixed set of classes, such as pass or fail, or a rating from 1 to 10."
+          },
+          "components": {
+            "type": "string",
+            "enum": [
+              "scalar",
+              "vector",
+              "symmetric_tensor",
+              "matrix",
+              "several"
+            ],
+            "description": "How many numbers each value has. scalar: one. vector: two or three, a direction in space. symmetric_tensor: a stress or a strain, six, fewer in two dimensions. matrix: a square table of one list against itself, such as the response of every port to every other. several: a few numbers that belong together without being a vector."
+          },
+          "n_components": {
+            "type": "integer",
+            "minimum": 2,
+            "description": "With matrix and several: how many numbers each value has. A 3 by 3 matrix has 9."
+          },
+          "labels": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "count",
+              "ordered"
+            ],
+            "description": "With label: the set of classes.",
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": 2,
+                "description": "How many classes there are."
+              },
+              "ordered": {
+                "enum": [
+                  "yes",
+                  "no",
+                  true,
+                  false
+                ],
+                "description": "Do the classes have an order, as a rating does?"
+              }
+            }
+          },
+          "over": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "enum": [
+                "grid",
+                "mesh",
+                "points",
+                "particles",
+                "contacts",
+                "directions",
+                "distance",
+                "time",
+                "step",
+                "frequency",
+                "variable",
+                "list"
+              ]
+            },
+            "description": "What the values of one case run along. Places: grid (a regular grid, or a surface or a section laid out flat as a rectangle, like a picture), mesh (the nodes or cells of an unstructured mesh, on the part as it is), points (many scattered locations, with no mesh between them), particles (the grains, drops or fluid parcels of a particle model), contacts (pairs of bodies that touch; when the same named pairs do so in every case, they are a list), directions (directions around a source), distance (positions along a line, such as the axis of a pipe). Lines: time (clock time), step (an ordered step that is counted and is not clock time, such as a load step, a load cycle or a build layer), frequency, variable (an operating variable such as speed or flow, written twice for a map over two), list (a fixed list of named things: modes, ports, sensors, regions, bodies)."
+          },
+          "size": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "About how many values there are along each word of `over`, in the same order."
+          },
+          "layout": {
+            "type": "string",
+            "enum": [
+              "same_every_case",
+              "differs_by_case",
+              "changes_during_run"
+            ],
+            "description": "Are the places the same in every case, in the same order? same_every_case: one grid, or one mesh whose points keep their numbers. differs_by_case: each case has its own, as when every design is meshed anew. changes_during_run: they change while a case runs, as particles and remeshed parts do."
+          },
+          "at": {
+            "type": "string",
+            "enum": [
+              "node",
+              "cell"
+            ],
+            "description": "Where the values sit on a grid or a mesh. node: at its nodes. cell: one value for each cell."
+          },
+          "new_points": {
+            "enum": [
+              "yes",
+              "no",
+              true,
+              false
+            ],
+            "description": "For a field: is the answer wanted free of any one grid? yes: as a function of position, at any point you may ask for, or on a finer grid than the runs had. no: on the grid or the mesh that the results are given on, even if every case has a mesh of its own."
+          },
+          "returns": {
+            "type": "string",
+            "enum": [
+              "whole_history",
+              "next_step",
+              "rate"
+            ],
+            "description": "What one call gives back when the answer runs over time or steps. whole_history: all of it, in one call. next_step: the state one step later. rate: the rate of change, for an integrator to add up."
+          },
+          "judged_on": {
+            "type": "string",
+            "enum": [
+              "one_call",
+              "whole_history"
+            ],
+            "description": "What makes a next_step or rate answer good. one_call: each call, checked by itself. whole_history: the history that many calls add up to."
+          },
+          "rebuilds": {
+            "type": "array",
+            "minItems": 1,
+            "description": "For amplitudes: what they stand for, one entry for each full field or curve.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "form",
+                "values",
+                "components",
+                "over",
+                "by",
+                "shapes"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_.-]*$(?!\\n)",
+                  "description": "A short name: letters a to z and A to Z, digits, _ . and -, starting with a letter or _."
+                },
+                "form": {
+                  "type": "string",
+                  "enum": [
+                    "curve",
+                    "field"
+                  ],
+                  "description": "What the full answer is: a curve or a field, as above."
+                },
+                "values": {
+                  "type": "string",
+                  "enum": [
+                    "real",
+                    "complex",
+                    "label"
+                  ],
+                  "description": "What each value is. real: an ordinary number. complex: a number with a size and a phase, or a real and an imaginary part, both of which matter. label: one of a fixed set of classes, such as pass or fail, or a rating from 1 to 10."
+                },
+                "components": {
+                  "type": "string",
+                  "enum": [
+                    "scalar",
+                    "vector",
+                    "symmetric_tensor",
+                    "matrix",
+                    "several"
+                  ],
+                  "description": "How many numbers each value has. scalar: one. vector: two or three, a direction in space. symmetric_tensor: a stress or a strain, six, fewer in two dimensions. matrix: a square table of one list against itself, such as the response of every port to every other. several: a few numbers that belong together without being a vector."
+                },
+                "n_components": {
+                  "type": "integer",
+                  "minimum": 2,
+                  "description": "With matrix and several: how many numbers each value has. A 3 by 3 matrix has 9."
+                },
+                "labels": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "count",
+                    "ordered"
+                  ],
+                  "description": "With label: the set of classes.",
+                  "properties": {
+                    "count": {
+                      "type": "integer",
+                      "minimum": 2,
+                      "description": "How many classes there are."
+                    },
+                    "ordered": {
+                      "enum": [
+                        "yes",
+                        "no",
+                        true,
+                        false
+                      ],
+                      "description": "Do the classes have an order, as a rating does?"
+                    }
+                  }
+                },
+                "over": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "grid",
+                      "mesh",
+                      "points",
+                      "particles",
+                      "contacts",
+                      "directions",
+                      "distance",
+                      "time",
+                      "step",
+                      "frequency",
+                      "variable",
+                      "list"
+                    ]
+                  },
+                  "description": "What the values of one case run along. Places: grid (a regular grid, or a surface or a section laid out flat as a rectangle, like a picture), mesh (the nodes or cells of an unstructured mesh, on the part as it is), points (many scattered locations, with no mesh between them), particles (the grains, drops or fluid parcels of a particle model), contacts (pairs of bodies that touch; when the same named pairs do so in every case, they are a list), directions (directions around a source), distance (positions along a line, such as the axis of a pipe). Lines: time (clock time), step (an ordered step that is counted and is not clock time, such as a load step, a load cycle or a build layer), frequency, variable (an operating variable such as speed or flow, written twice for a map over two), list (a fixed list of named things: modes, ports, sensors, regions, bodies)."
+                },
+                "size": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "description": "About how many values there are along each word of `over`, in the same order."
+                },
+                "layout": {
+                  "type": "string",
+                  "enum": [
+                    "same_every_case",
+                    "differs_by_case",
+                    "changes_during_run"
+                  ],
+                  "description": "Are the places the same in every case, in the same order? same_every_case: one grid, or one mesh whose points keep their numbers. differs_by_case: each case has its own, as when every design is meshed anew. changes_during_run: they change while a case runs, as particles and remeshed parts do."
+                },
+                "by": {
+                  "type": "string",
+                  "enum": [
+                    "fixed_formula",
+                    "any"
+                  ],
+                  "description": "How the full answer is rebuilt. fixed_formula: your tool already has the formula, such as a sum of shapes times amplitudes. any: any reliable way back will do."
+                },
+                "shapes": {
+                  "type": "string",
+                  "enum": [
+                    "given",
+                    "not_given"
+                  ],
+                  "description": "given: you hold the shapes that the amplitudes multiply. not_given: they have to come from the data."
+                }
+              }
+            }
+          }
+        }
+      },
+      "description": "What comes out, the main thing first. List several only when one model has to give them all."
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "choices",
+        "others"
+      ],
+      "description": "What is handed to the model for one case, beside the plain inputs that d_bin counts.",
+      "properties": {
+        "choices": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many of the inputs that d_bin counts are a pick from a list without an order, such as a material."
+        },
+        "others": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "form"
+            ],
+            "properties": {
+              "form": {
+                "type": "string",
+                "enum": [
+                  "history",
+                  "recording",
+                  "profile",
+                  "field",
+                  "shape",
+                  "particles",
+                  "state"
+                ],
+                "description": "What is handed over. history: a load or a condition over time or steps, measured or not. recording: a signal or its spectrum, recorded or computed. profile: a quantity that varies along a boundary, a line or a region and differs from case to case. field: a full field from another analysis. shape: the geometry itself. particles: the positions and states of a set of particles. state: the present state of the system, as one list of numbers."
+              },
+              "given_as": {
+                "type": "string",
+                "enum": [
+                  "points",
+                  "surface_mesh",
+                  "grid_image",
+                  "cad"
+                ],
+                "description": "For a shape: how the geometry is handed over. points: a cloud of points. surface_mesh: a mesh of its surface. grid_image: a picture on a regular grid. cad: a CAD file."
+              },
+              "description": {
+                "type": "string",
+                "description": "Free text."
+              },
+              "values": {
+                "type": "string",
+                "enum": [
+                  "real",
+                  "complex",
+                  "label"
+                ],
+                "description": "What each value is. real: an ordinary number. complex: a number with a size and a phase, or a real and an imaginary part, both of which matter. label: one of a fixed set of classes, such as pass or fail, or a rating from 1 to 10."
+              },
+              "components": {
+                "type": "string",
+                "enum": [
+                  "scalar",
+                  "vector",
+                  "symmetric_tensor",
+                  "matrix",
+                  "several"
+                ],
+                "description": "How many numbers each value has. scalar: one. vector: two or three, a direction in space. symmetric_tensor: a stress or a strain, six, fewer in two dimensions. matrix: a square table of one list against itself, such as the response of every port to every other. several: a few numbers that belong together without being a vector."
+              },
+              "n_components": {
+                "type": "integer",
+                "minimum": 2,
+                "description": "With matrix and several: how many numbers each value has. A 3 by 3 matrix has 9."
+              },
+              "labels": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "count",
+                  "ordered"
+                ],
+                "description": "With label: the set of classes.",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": 2,
+                    "description": "How many classes there are."
+                  },
+                  "ordered": {
+                    "enum": [
+                      "yes",
+                      "no",
+                      true,
+                      false
+                    ],
+                    "description": "Do the classes have an order, as a rating does?"
+                  }
+                }
+              },
+              "over": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "grid",
+                    "mesh",
+                    "points",
+                    "particles",
+                    "contacts",
+                    "directions",
+                    "distance",
+                    "time",
+                    "step",
+                    "frequency",
+                    "variable",
+                    "list"
+                  ]
+                },
+                "description": "What the values of one case run along. Places: grid (a regular grid, or a surface or a section laid out flat as a rectangle, like a picture), mesh (the nodes or cells of an unstructured mesh, on the part as it is), points (many scattered locations, with no mesh between them), particles (the grains, drops or fluid parcels of a particle model), contacts (pairs of bodies that touch; when the same named pairs do so in every case, they are a list), directions (directions around a source), distance (positions along a line, such as the axis of a pipe). Lines: time (clock time), step (an ordered step that is counted and is not clock time, such as a load step, a load cycle or a build layer), frequency, variable (an operating variable such as speed or flow, written twice for a map over two), list (a fixed list of named things: modes, ports, sensors, regions, bodies)."
+              },
+              "size": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "description": "About how many values there are along each word of `over`, in the same order."
+              },
+              "layout": {
+                "type": "string",
+                "enum": [
+                  "same_every_case",
+                  "differs_by_case",
+                  "changes_during_run"
+                ],
+                "description": "Are the places the same in every case, in the same order? same_every_case: one grid, or one mesh whose points keep their numbers. differs_by_case: each case has its own, as when every design is meshed anew. changes_during_run: they change while a case runs, as particles and remeshed parts do."
+              }
+            }
+          },
+          "description": "One entry for each input that is not a plain number or a pick; [] when there is none."
+        }
+      }
+    },
+    "order_matters": {
+      "enum": [
+        "yes",
+        "no",
+        true,
+        false
+      ],
+      "description": "Does the answer depend on the order in which loads or conditions were applied, and not only on their final, peak or mean value? Needed when an input is a history."
+    },
+    "response_class": {
+      "type": "string",
+      "enum": [
+        "known_physics_low_order",
+        "smooth_nonlinear",
+        "kinked_nonsmooth",
+        "discontinuous",
+        "unknown"
+      ],
+      "description": "How the answer changes from case to case. known_physics_low_order: a known physical relation underlies it and, in the right variables, it is close to linear or quadratic. smooth_nonlinear: curved but smooth. kinked_nonsmooth: continuous, with kinks, thresholds or changes of regime. discontinuous: it jumps across some boundary. unknown: not known yet, or different from region to region."
+    },
+    "deterministic": {
+      "enum": [
+        "yes",
+        "no",
+        true,
+        false
+      ],
+      "description": "Does running a case again give the same answer?"
+    },
+    "noise": {
+      "type": "string",
+      "enum": [
+        "none",
+        "low",
+        "high"
+      ],
+      "description": "How far repeated runs scatter. none goes with deterministic yes, low and high with deterministic no."
+    },
+    "doe": {
+      "type": "string",
+      "enum": [
+        "full_factorial",
+        "space_filling",
+        "observational"
+      ],
+      "description": "How the cases were chosen. full_factorial: every combination of a few levels. space_filling: spread over the range by a plan. observational: taken as they came."
+    },
+    "N_bin": {
+      "type": "string",
+      "enum": [
+        "tiny",
+        "small",
+        "medium",
+        "large"
+      ],
+      "description": "How many cases there are to learn from. tiny: under 30. small: 30 to 300. medium: more than 300, up to 5,000. large: over 5,000."
+    },
+    "d_bin": {
+      "type": "string",
+      "enum": [
+        "d0",
+        "d1_3",
+        "d4_10",
+        "d11_20",
+        "d21_100",
+        "d101_up"
+      ],
+      "description": "How many plain inputs change from case to case, numbers and picks from a list together. Three values are new in version 2, the first and the last two. d0: none. d1_3: 1 to 3. d4_10: 4 to 10. d11_20: 11 to 20. d21_100: 21 to 100. d101_up: more than 100."
+    },
+    "needs_inverse": {
+      "enum": [
+        "yes",
+        "no",
+        true,
+        false
+      ],
+      "description": "Will the model be solved backwards numerically, for the input that gives a wanted output?"
+    },
+    "needs_gradients": {
+      "enum": [
+        "yes",
+        "no",
+        true,
+        false
+      ],
+      "description": "Will something differentiate the model itself?"
+    },
+    "needs_smooth_sweeps": {
+      "enum": [
+        "yes",
+        "no",
+        true,
+        false
+      ],
+      "description": "Will somebody read a design trend off a fine sweep of the model?"
+    },
+    "needs_monotonicity": {
+      "enum": [
+        "yes",
+        "no",
+        true,
+        false
+      ],
+      "description": "Would an answer that moves the wrong way be rejected as invalid, and not only be a surprise?"
+    },
+    "needs_native_uq": {
+      "enum": [
+        "yes",
+        "no",
+        true,
+        false
+      ],
+      "description": "Must every answer carry an uncertainty band?"
+    },
+    "conformal_ok": {
+      "enum": [
+        "yes",
+        "no",
+        true,
+        false
+      ],
+      "description": "May the band be calibrated afterwards, and may a guard against queries out of range be added beside the model?"
+    },
+    "needs_honest_extrapolation": {
+      "enum": [
+        "yes",
+        "no",
+        true,
+        false
+      ],
+      "description": "Must a query outside the range of the runs be flagged?"
+    },
+    "deployment_tiny": {
+      "enum": [
+        "yes",
+        "no",
+        true,
+        false
+      ],
+      "description": "Will the finished model ship inside a spreadsheet or a small stand-alone program?"
+    },
+    "needs_equation_interpretability": {
+      "enum": [
+        "yes",
+        "no",
+        true,
+        false
+      ],
+      "description": "Is a readable equation itself something you have to hand over?"
+    },
+    "low_tuning_budget": {
+      "enum": [
+        "yes",
+        "no",
+        true,
+        false
+      ],
+      "description": "Is there little or no time to tune the model?"
+    },
+    "assumed": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.([A-Za-z_][A-Za-z0-9_]*|[0-9]+))*$(?!\\n)",
+        "description": "The path of one answer, such as N_bin or outputs.0.layout."
+      },
+      "description": "The answers you had to guess, each by its path. Entries are counted from 0, and the path of a block stands for everything in it."
+    }
+  }
+}

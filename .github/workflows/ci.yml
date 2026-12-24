@@ -239,6 +239,16 @@ jobs:
           "$RUNNER_TEMP/clean/bin/open-contract-ml" check "$GITHUB_WORKSPACE/examples/reference-field-package"
           "$RUNNER_TEMP/clean/bin/open-contract-ml" check --smoke "$GITHUB_WORKSPACE/examples/reference-field-package"
 
+      # The schema of the problem spec is package data. Were it missing from the
+      # wheel, the check would pass in this checkout and fail for everybody who
+      # installed the package.
+      - name: The problem specs pass, checked from outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          SPECS="$GITHUB_WORKSPACE/examples/problem-spec"
+          "$RUNNER_TEMP/clean/bin/python" -m opencontractml.problem_spec check \
+            "$SPECS"/*-template.yaml "$SPECS"/v2-examples/*.yaml
+
       # tests/fixtures/producer_packages/ holds copies of packages that real
       # producers emit (its README says what each copy changed). Checking them
       # with the installed wheel, from outside the checkout, makes a checker
