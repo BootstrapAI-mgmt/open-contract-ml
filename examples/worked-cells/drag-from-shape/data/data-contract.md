@@ -113,8 +113,8 @@ example asks of you.
    trainer. The analysis is external-aero CFD; an SDF, a surface-normal
    map or an unwrapped surface texture are the usual ways to encode
    geometry as an image; [Ronneberger2015] is the U-Net and
-   CNN-inductive-bias anchor, and [Slotnick2014] is the CFD-vision anchor
-   shared with `drag-lift`.
+   CNN-inductive-bias anchor, and [Slotnick2014] is the CFD-vision
+   anchor.
 2. **One row per CFD run.** Each row is one completed external-aero CFD
    case: the SDF image of one body geometry and the two coefficients the
    run produced at the fixed operating point. Use the *same* mesh-
@@ -201,9 +201,8 @@ Anchors:
   shape** -- the convolutional / image inductive bias is the
   load-bearing classifier attribute -- which is an edge case routed by
   shape, not a schema relaxation.
-- The parametric drag-lift row is the B1 tabular surrogate `drag-lift`
-  instantiates; this example is the image-input variant of the same
-  analysis.
+- `drag-lift` is the B1 tabular surrogate for the same two coefficients;
+  this example is the image-input variant, for another body.
 
 **A note on bucket routing and architecture.** The canonical production
 architecture for image-input aero is a **2-D / 3-D CNN** (the encoder
@@ -219,13 +218,13 @@ example `temperature-field`, which ships a dense decoder in place of a
 3-D U-Net. The bucket is **B2 either way** -- the classifier attribute
 is the regular-grid image, not the regressor internals.
 
-**Companion examples.** `drag-lift` (parametric drag-lift) is the
-closest sibling: the same external-aero physics and the same CD / CL
-target, with the input stepped from a parameter / assembly vector to a
-shape image. Reading the two together is the cleanest way to see what
-"stepping one cell down on the grid" means -- and why a shape image can
-carry information the parametric slots could not. `temperature-field`
-(temperature field) is the *other* single-step move off B1 -- a richer
+**Companion examples.** `drag-lift` (drag and lift of a glider) is the
+closest sibling: the same CD / CL target for another body, with the
+input stepped from a row of parts and numbers to a shape image. Reading
+the two together is the cleanest way to see what "stepping one cell down
+on the grid" means -- and why a shape image can carry information the
+parametric slots could not. `temperature-field` (temperature field) is
+the *other* single-step move off B1 -- a richer
 *output* (a field) rather than a richer *input* (an image); the two
 together show the two genuinely-distinct shape steps from the B1
 corner.

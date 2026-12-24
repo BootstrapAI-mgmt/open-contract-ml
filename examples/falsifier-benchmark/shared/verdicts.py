@@ -18,13 +18,13 @@ PARTITION_FAMILIES = ("S6a", "S6b", "S8")
 PROBE_KEY = ("sin-exp", "lhs", 2, 200, 0.0)
 PROBE = ("edge_axis", "edge_random", "curvature_near", "curvature_far", "far_from_mean")
 
-# Cross-references: values owned by another example, or written down before the [V12] measurement
+# Cross-references: values taken from another study, or written down before the [V12] measurement
 # was run. They are named here with their provenance so that no verdict below holds a bare literal.
-HT_INSTANCE_BIS = 0.075        # thermal DOE worked instance, partition-family bisection success;
-                               # its own section 7 output, checked 2026-08-21
+EARLIER_STUDY_BIS = 0.075      # an earlier study of another function of five inputs, once a worked
+                               # example here: partition-family bisection success, checked 2026-08-21
 ANISO_EXPLAINS_CEILING = 0.10  # [V12]'s "explains" verdict: the highest partition bisection
                                # success at which the anisotropic d=5 cell still counts as
-                               # reproducing HT_INSTANCE_BIS
+                               # reproducing EARLIER_STUDY_BIS
 IC1_CELLS_BEFORE = 20          # IC-1 cell count before the four d=5 design cells of [V12]
 DESIGN_AXIS_PROBE = {          # partition bisection success PREDICTED for those four cells
     ("lattice", 243): 0.000,   # before the run, by a scratch harness, NOT this code path - to be
@@ -329,7 +329,7 @@ def v10(res):
     return "V10 design-structure", [
         "B-axis DOE-geometry cell crossed with N, bearing on R1 (the",
         "continuous-inverse rule) and on its gradient leg. Motivated by",
-        "the thermal DOE worked instance, whose 6-level full factorial reproduced",
+        "an earlier study with five inputs, whose full grid reproduced",
         "the taxonomy's DIRECTION on every axis and missed its MAGNITUDE",
         "bands at 6 of 7 cross-checks.",
         "Partition families (%s), means over the" % ", ".join(names.values()),
@@ -343,7 +343,7 @@ def v10(res):
         "result.",
         "  Bisection - mean |dSTRUCT| %.3f vs mean |dN| %.3f: %s. A lattice"
         % (b_ds, b_dn, "STRUCTURE dominates" if b_ds > b_dn else "N dominates"),
-        "  at matched N does NOT reproduce the instance's 0.075; these",
+        "  at matched N does NOT reproduce the study's 0.075; these",
         "  families sit at %.3f on the %dx%d lattice, inside the taxonomy's band."
         % (on_grid, k, k),
         "  Gradient cosine - mean |dSTRUCT| %.3f vs mean |dN| %.3f: %s on the"
@@ -358,16 +358,16 @@ def v10(res):
         "  against an N leg of %.3f (%s), taking its gradient cosine"
         % (abs(most_dn), "structure EXCEEDS the whole N grid" if abs(most_ds) > abs(most_dn)
            else "still under the whole N grid"),
-        "  %.3f -> %.3f - the direction of the instance's measured 0.000,"
+        "  %.3f -> %.3f - the direction of the study's measured 0.000,"
         % (gcos_ends[most][1], gcos_ends[most][2]),
         "  and past the low end of the quoted band.",
         "So design structure bears on the GRADIENT miss - decisively for the",
         "tree family that produced it - and does NOT explain the BISECTION",
         "miss at all. One hypothesis, one of two headline disagreements",
         "accounted for, and only for part of the family set. Still",
-        "unmodelled, and different between this experiment and the instance:",
+        "unmodelled, and different between this experiment and the study:",
         "dimensionality (2 here, 5 there) and level ANISOTROPY (k per axis",
-        "here; 6x5x4x3x2 there). Reported, not resolved - a lattice is not",
+        "here, uneven there). Reported, not resolved - a lattice is not",
         "one thing, and neither is 'the partition families'.",
         "The R1 exclusion is unchanged either way. This measures the STRENGTH",
         "of its supporting evidence, not its direction. The taxonomy's scope admits both",
@@ -434,7 +434,7 @@ def v11(res):
            "block comes from cells this file has carried since its first run.",
            "[V9 d5-check] reported nrmse for S1-S4 only: it was silent on",
            "bisection and silent on the partition families, which is exactly",
-           "where the thermal DOE worked instance's open disagreement lives. No cell",
+           "where the open disagreement with the study of [V10] lives. No cell",
            "was added or re-run for this block.",
            "RESOLUTION: bisection is k/%d slices, so ONE SLICE = %.3f. No leg"
            % (res.n_slices, width),
@@ -450,9 +450,9 @@ def v11(res):
                       + (_partition(res, key),)))
     out += ["dDIM = d=5 N=%d minus d=2 N=%d = %+.3f  (%.1f slices)"
             % (five[3], two[3], leg, abs(leg) / width),
-            "The thermal DOE instance's partition family sits at %.3f (cross-" % HT_INSTANCE_BIS,
-            "reference constant, not measured here). The instance sits %.3f"
-            % abs(HT_INSTANCE_BIS - _partition(res, two)),
+            "The partition family of that study sits at %.3f (cross-" % EARLIER_STUDY_BIS,
+            "reference constant, not measured here). The study sits %.3f"
+            % abs(EARLIER_STUDY_BIS - _partition(res, two)),
             "BELOW the d=2 cell; the two d=5 cells BRACKET it, at %.3f and"
             % _partition(res, five_small),
             "%.3f." % _partition(res, five),
@@ -512,7 +512,7 @@ def v11(res):
     out += ["Either way the leg is d=2 vs d=5 AT MATCHED N, which is also",
             "a collapse in per-axis density (%.1f -> %.1f points per axis)."
             % (two[3] ** (1.0 / two[2]), five[3] ** (1.0 / five[2])),
-            "Matched N is the comparison the instance poses; matched",
+            "Matched N is the comparison the study poses; matched",
             "density at d=5 is not reachable in this budget. Stated, not",
             "resolved.",
             ""]
@@ -565,7 +565,7 @@ def v12(res):
            "made expressible for the first time (2026-08-21). Before this run",
            "every lattice cell in this file was d=2, so [V10]'s design axis had",
            "never been crossed with d; and make_design built one level count",
-           "for every axis, so the thermal DOE instance's 6x5x4x3x2 = 720 could not be",
+           "for every axis, so a grid like 6x5x4x3x2 = 720 could not be",
            "written down at all. Surface smooth5, noise 0, d=5 throughout.",
            "RESOLUTION: one slice = %.3f. Legs narrower than that are not" % width,
            "reported as directions.",
@@ -606,8 +606,8 @@ def v12(res):
             "  explains     : aniso <= %.3f AND aniso < LHS control" % ANISO_EXPLAINS_CEILING,
             "  other way    : aniso > LHS control",
             "  neither      : aniso <= control but above %.3f" % ANISO_EXPLAINS_CEILING,
-            "  measured     : aniso %.3f, control %.3f, instance %.3f"
-            % (on_uneven, on_control, HT_INSTANCE_BIS)]
+            "  measured     : aniso %.3f, control %.3f, study %.3f"
+            % (on_uneven, on_control, EARLIER_STUDY_BIS)]
     out += _wrap(verdict)
     out += ["",
             "PROBE CHECK. Before the run, a scratch harness wrote down",
@@ -657,20 +657,20 @@ def v12(res):
             "                   surface at d=2; largest magnitude",
             "                   %.3f, no pooled direction." % structure,
             "                   [V10-A1], [V11] (d)",
-            "  ANISOTROPY       %+.3f at matched N - AWAY from the instance," % leg,
+            "  ANISOTROPY       %+.3f at matched N - AWAY from the study," % leg,
             "                   not toward it.  Verdict above",
             "The LHS control at d=5 N=%d - matched N, matched dimension, no" % control[3],
-            "grid structure at all - lands at %.3f against the instance's" % on_control,
+            "grid structure at all - lands at %.3f against the study's" % on_control,
             "%.3f: %.1f slices apart. DIMENSIONALITY AT THIS N REPRODUCES THE"
-            % (HT_INSTANCE_BIS, abs(on_control - HT_INSTANCE_BIS) / width),
-            "INSTANCE'S BISECTION NUMBER; the design axis moves away from it.",
+            % (EARLIER_STUDY_BIS, abs(on_control - EARLIER_STUDY_BIS) / width),
+            "STUDY'S BISECTION NUMBER; the design axis moves away from it.",
             "NOW EXCLUDED: that the miss is unexplained; that anisotropy",
             "explains it (wrong sign); that design structure explains it (no",
             "pooled direction at d=2).",
-            "LEFT OPEN: why the instance - itself a 6x5x4x3x2 lattice -",
+            "LEFT OPEN: why the study - itself on an uneven lattice -",
             "behaves like this cell's LHS CONTROL rather than like this",
             "cell's ANISOTROPIC LATTICE. Two differences remain: the SURFACE",
-            "(smooth5 is not a thermal energy balance) and the instance's",
+            "(smooth5 is not the function of that study) and the study's",
             "PHYSICAL AXIS RANGES and spacings against this benchmark's",
             "equispaced unit cube. Neither is measured here."]
     return "V12 d5-design", out

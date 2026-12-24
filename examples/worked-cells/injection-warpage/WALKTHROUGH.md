@@ -374,10 +374,11 @@ The natural reading order around this example:
   is the *upstream input* to a downstream structural analysis like that
   one — the architecturally-correct treatment chains the manufacturing
   surrogate into the structural one.
-- **`drag-lift` — Drag and Lift of an Off-Road Vehicle.** The
-  external-aero B1 — same bucket, different physics. Demonstrates a
-  dual-channel input vocabulary (assembly catalog → physical
-  attributes) that this example does not need but is worth seeing.
+- **`drag-lift` — Drag and Lift of a Glider.** The external-aero B1 —
+  same bucket, different physics. Its table names exchangeable parts by
+  option codes, with physical attributes behind them, and either one is
+  accepted when predicting. This example does not need that, but it is
+  worth seeing.
 
 ---
 

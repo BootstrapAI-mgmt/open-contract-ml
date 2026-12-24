@@ -32,23 +32,30 @@ implements are separate numbers: `opencontractml.__version__` is the first,
 
 ### Changed
 
-- The scalar-surrogate examples (`examples/falsifier-benchmark/`,
-  `examples/problem-spec/` and `examples/worked-cells/thermal-doe-worked-instance/`)
-  name the ten surrogate families `S1`–`S10` instead of `B1`–`B10`, so a family
-  id no longer reads like the architecture bucket of a `taxonomy_cell` id. The
-  falsifier's captured output keeps the labels its run printed, with a note
-  that maps them.
+- The scalar-surrogate examples (`examples/falsifier-benchmark/` and
+  `examples/problem-spec/`) name the ten surrogate families `S1`–`S10` instead
+  of `B1`–`B10`, so a family id no longer reads like the architecture bucket of
+  a `taxonomy_cell` id. The falsifier's captured output keeps the labels its run
+  printed, with a note that maps them.
+- Two of the nine worked cells (`examples/worked-cells/`) have simpler subjects now:
+  `drag-lift` is a small glider with exchangeable parts, and `pipe-pressure-loss`,
+  in place of an older cell, compares four surrogate families on one table of pipes
+  with a script you can run. What referred to the older cell changes with it: the
+  falsifier's verdicts V10 to V12 speak of "the study", with no result changed, and the
+  version 1 sheet of the problem spec has two examples in its table instead of three,
+  the second in more general words.
 - The falsifier benchmark (`examples/falsifier-benchmark/`) is split into one
   module and one results table per problem, with a shared part and a small
   runner, so that a problem can be added without changing the others. Seeds,
   families and numbers are unchanged: on one machine, with two threads each, the
   old script and the new code print the same page, but for the times, two new lines
-  at its head that say where the tables are, one word of its legend and the sentences
-  under "Fixed". The tables (`results/<problem>.json`) hold every number at full
-  precision, and `results/page.txt` is written from them. A full run now writes
-  `results/`; `falsifier_results.txt` stays as the record of the run it came from.
-  `--short` takes the place of `--smoke`, which still works, and holds what it gets
-  to the tables, within the limits its README gives for each family.
+  at its head that say where the tables are, one word of its legend, the sentences
+  under "Fixed" and the words about the study in V10 to V12. The tables
+  (`results/<problem>.json`) hold every number at full precision, and
+  `results/page.txt` is written from them. A full run now writes `results/`;
+  `falsifier_results.txt` stays as the record of the run it came from. `--short`
+  takes the place of `--smoke`, which still works, and holds what it gets to the
+  tables, within the limits its README gives for each family.
 
 ### Fixed
 
@@ -67,6 +74,7 @@ implements are separate numbers: `opencontractml.__version__` is the first,
     and not on the other, so the result supports that rule once and contradicts it once.
   - V8: on a full grid no family diverges, but errors can grow: on 14x14 points that
     of `S7` on `step` 3.0 times and that of `S3` on `sin-exp` 30 times.
+- The ISBN of `Stephens2001` in `docs/REFERENCES.md` had a wrong check digit.
 
 ## [0.3.1] - 2026-10-25
 

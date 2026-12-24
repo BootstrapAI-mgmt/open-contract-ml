@@ -41,6 +41,14 @@
   falsifier_benchmark.py prints the corrected words too. The numbers in
   them, and the two verbs of [V7], come from its tables.
 
+[NOTE 2026-12-24: the words about one study changed; the benchmark was not re-run]
+  [V10], [V11] and [V12] compare this run with an earlier study. It was
+  one of the worked examples of this repository until a simpler one took
+  its place. So the three verdicts speak of "the study" now. The results
+  they quote from it were not measured here and stand as they were. No
+  number of this run changed. falsifier_benchmark.py prints the same
+  words.
+
 ==============================================================================
 FALSIFIER BENCHMARK - scalar-surrogate taxonomy
 ==============================================================================
@@ -978,7 +986,7 @@ supports, then the numbers; 'settles' = decided by this experiment,
 [V10 design-structure]
   B-axis DOE-geometry cell crossed with N, bearing on R1 (the
   continuous-inverse rule) and on its gradient leg. Motivated by
-  the thermal DOE worked instance, whose 6-level full factorial reproduced
+  an earlier study with five inputs, whose full grid reproduced
   the taxonomy's DIRECTION on every axis and missed its MAGNITUDE
   bands at 6 of 7 cross-checks.
   Partition families (B6a RF, B6b HGB, B8 kNN-5), means over the
@@ -995,22 +1003,22 @@ supports, then the numbers; 'settles' = decided by this experiment,
   READING: the two axes answer DIFFERENTLY, and that split IS the
   result.
     Bisection - mean |dSTRUCT| 0.017 vs mean |dN| 0.567: N dominates. A lattice
-    at matched N does NOT reproduce the instance's 0.075; these
+    at matched N does NOT reproduce the study's 0.075; these
     families sit at 0.711 on the 28x28 lattice, inside the taxonomy's band.
     Gradient cosine - mean |dSTRUCT| 0.131 vs mean |dN| 0.199: N dominates on the
     mean, BUT THE MEAN CANCELS A SIGN SPLIT --
     B6a RF/B6b HGB move(s) DOWN on the lattice and B8 kNN-5 move(s) UP, so averaging
     them understates both. On B6a RF alone the structure leg is 0.525
     against an N leg of 0.492 (structure EXCEEDS the whole N grid), taking its gradient cosine
-    0.647 -> 0.122 - the direction of the instance's measured 0.000,
+    0.647 -> 0.122 - the direction of the study's measured 0.000,
     and past the low end of the quoted band.
   So design structure bears on the GRADIENT miss - decisively for the
   tree family that produced it - and does NOT explain the BISECTION
   miss at all. One hypothesis, one of two headline disagreements
   accounted for, and only for part of the family set. Still
-  unmodelled, and different between this experiment and the instance:
+  unmodelled, and different between this experiment and the study:
   dimensionality (2 here, 5 there) and level ANISOTROPY (k per axis
-  here; 6x5x4x3x2 there). Reported, not resolved - a lattice is not
+  here, uneven there). Reported, not resolved - a lattice is not
   one thing, and neither is 'the partition families'.
   The R1 exclusion is unchanged either way. This measures the STRENGTH
   of its supporting evidence, not its direction. The taxonomy's scope admits both
@@ -1058,7 +1066,7 @@ supports, then the numbers; 'settles' = decided by this experiment,
   block comes from cells this file has carried since its first run.
   [V9 d5-check] reported nrmse for B1-B4 only: it was silent on
   bisection and silent on the partition families, which is exactly
-  where the thermal DOE worked instance's open disagreement lives. No cell
+  where the open disagreement with the study of [V10] lives. No cell
   was added or re-run for this block.
   RESOLUTION: bisection is k/20 slices, so ONE SLICE = 0.050. No leg
   narrower than that is reported below as a direction.
@@ -1069,8 +1077,8 @@ supports, then the numbers; 'settles' = decided by this experiment,
       smooth5  lhs  d=5       200    0.050    0.100    0.050    0.067
       smooth5  lhs  d=5       800    0.100    0.200    0.150    0.150
   dDIM = d=5 N=800 minus d=2 N=800 = -0.333  (6.7 slices)
-  The thermal DOE instance's partition family sits at 0.075 (cross-
-  reference constant, not measured here). The instance sits 0.408
+  The partition family of that study sits at 0.075 (cross-
+  reference constant, not measured here). The study sits 0.408
   BELOW the d=2 cell; the two d=5 cells BRACKET it, at 0.067 and
   0.150.
   Against the design-structure leg [V10] measured on the same
@@ -1110,7 +1118,7 @@ supports, then the numbers; 'settles' = decided by this experiment,
   decomposition as a real effect on the SHARED axis.
   Either way the leg is d=2 vs d=5 AT MATCHED N, which is also
   a collapse in per-axis density (28.3 -> 3.8 points per axis).
-  Matched N is the comparison the instance poses; matched
+  Matched N is the comparison the study poses; matched
   density at d=5 is not reachable in this budget. Stated, not
   resolved.
 
@@ -1131,7 +1139,7 @@ supports, then the numbers; 'settles' = decided by this experiment,
   made expressible for the first time (2026-08-21). Before this run
   every lattice cell in this file was d=2, so [V10]'s design axis had
   never been crossed with d; and make_design built one level count
-  for every axis, so the thermal DOE instance's 6x5x4x3x2 = 720 could not be
+  for every axis, so a grid like 6x5x4x3x2 = 720 could not be
   written down at all. Surface smooth5, noise 0, d=5 throughout.
   RESOLUTION: one slice = 0.050. Legs narrower than that are not
   reported as directions.
@@ -1154,7 +1162,7 @@ supports, then the numbers; 'settles' = decided by this experiment,
     C1 explains  : aniso <= 0.100 AND aniso < LHS control
     C2 other way : aniso > LHS control
     C3 neither   : aniso <= control but above 0.100
-    measured     : aniso 0.317, control 0.050, instance 0.075
+    measured     : aniso 0.317, control 0.050, study 0.075
     C2 MET - ANISOTROPY POINTS THE OTHER WAY: the anisotropic cell
     lands ABOVE its LHS control at matched N, so anisotropy is the
     WRONG SIGN, not merely insufficient.
@@ -1189,19 +1197,19 @@ supports, then the numbers; 'settles' = decided by this experiment,
                      surface at d=2; largest magnitude
                      0.217, no pooled direction.
                      [V10-A1], [V11] (d)
-    ANISOTROPY       +0.267 at matched N - AWAY from the instance,
+    ANISOTROPY       +0.267 at matched N - AWAY from the study,
                      not toward it.  C2 above
   The LHS control at d=5 N=720 - matched N, matched dimension, no
-  grid structure at all - lands at 0.050 against the instance's
+  grid structure at all - lands at 0.050 against the study's
   0.075: 0.5 slices apart. DIMENSIONALITY AT THIS N REPRODUCES THE
-  INSTANCE'S BISECTION NUMBER; the design axis moves away from it.
+  STUDY'S BISECTION NUMBER; the design axis moves away from it.
   NOW EXCLUDED: that the miss is unexplained; that anisotropy
   explains it (wrong sign); that design structure explains it (no
   pooled direction at d=2).
-  LEFT OPEN: why the instance - itself a 6x5x4x3x2 lattice -
+  LEFT OPEN: why the study - itself on an uneven lattice -
   behaves like this cell's LHS CONTROL rather than like this
   cell's ANISOTROPIC LATTICE. Two differences remain: the SURFACE
-  (smooth5 is not a thermal energy balance) and the instance's
+  (smooth5 is not the function of that study) and the study's
   PHYSICAL AXIS RANGES and spacings against this benchmark's
   equispaced unit cube. Neither is measured here.
 

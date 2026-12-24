@@ -1,8 +1,8 @@
 """smooth5: the sin-exp function plus a quadratic and a bilinear term in three more inputs.
 
 Its settings cross the training design with five inputs. The 720-point pair is the readable one:
-the same size on a Latin hypercube and on a grid whose level count differs on every axis, the
-6x5x4x3x2 full factorial of the thermal worked instance.
+the same size on a Latin hypercube and on a full grid whose level count differs on every axis,
+6x5x4x3x2.
 """
 
 import numpy as np

@@ -240,6 +240,11 @@ each of V3, V7 and V8, and two of V5. They are corrected there and in
 `shared/verdicts.py`. A note at the top of the page keeps the old words and says
 what was wrong with each. No number changed.
 
+V10, V11 and V12 also compare with an earlier study. It was one of this
+repository's worked examples until a simpler one took its place, so both pages
+speak of "the study" now, and another note says so. The results they quote from
+it stand as they were.
+
 The tables of the six problems in `results/` hold the run made when the file was
 split, on Windows. A test compares it with that page row by row: every value agrees
 as above, and `platform_sensitive` lists those that need the wider limit.

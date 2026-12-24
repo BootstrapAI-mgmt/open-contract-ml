@@ -77,6 +77,12 @@ yours to explain.
   package's four generated files come from its builder: edit the builder or
   the entrypoint and run it, never the generated files
   (`tests/test_reference_field_package.py` runs its `--check`).
+- **The worked cells.** Every generator in `examples/worked-cells/` writes its
+  committed dataset again, and the columns of contract, template and dataset
+  agree. `drag-lift` and `pipe-pressure-loss` are held to more: the formulas they
+  print, their tables and every sentence with a number are compared with the code
+  and with `results.txt` (`tests/test_worked_cells.py`). When a result changes, run
+  `compare_families.py --write`, then change the words.
 - **References.** No relative markdown link may leave the tracked tree, every
   `[AuthorYear]` citation needs a row in `docs/REFERENCES.md`, and third-party
   text is cited rather than copied (`tests/test_link_integrity.py`,

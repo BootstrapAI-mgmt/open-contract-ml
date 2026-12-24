@@ -6,9 +6,9 @@
 > regular-grid (image-like) input / scalar-output cell of the
 > input/output grid (`n=2, m=1`): the second worked cell outside Bucket
 > B1 and the first to take an **image** as input. It bridges directly
-> from `drag-lift` (drag and lift): the target is the same drag
-> coefficient CD (and lift CL); only the input grows, from a parameter /
-> assembly vector to a picture of the geometry.
+> from `drag-lift` (drag and lift of a glider): the targets are the same
+> two coefficients, CD and CL, for another body; the input grows from a
+> row of parts and numbers to a picture of the geometry.
 >
 > **What ships here:** this walkthrough, the data contract, the template,
 > and a synthetic sample dataset with the script that generates it. The
@@ -30,10 +30,10 @@ trying different body profiles, tapers, roof lines, ride heights -- running
 the full CFD for every candidate is the bottleneck on how broadly you can
 search.
 
-The parametric drag-lift example (`drag-lift`) built a surrogate that
-took a *row of design numbers* (which assembly options, what speed, what
-yaw) and predicted the force coefficients. That works when your design
-space is a catalog of discrete options. But sometimes the thing that
+The parametric drag-lift example (`drag-lift`) describes a surrogate that
+takes a *row of design numbers* (which parts, what speed, what angle of
+attack) and predicts the force coefficients. That works when your design
+space is a catalog of exchangeable parts. But sometimes the thing that
 drives drag is the *shape itself* -- a subtle taper, a roof curve, how
 blunt the tail is -- and two designs with the same option codes can have
 quite different drag. For that you want to hand the model the **geometry**,
@@ -70,9 +70,10 @@ the top-left corner -- *image-like input -> scalar QoI output* (cell
 >    (the encoder half of the surface-pressure U-Net, used here for
 >    regression).
 > 3. **It is a single-step bridge from a built example:** it changes *one*
->    thing relative to `drag-lift` -- the input goes from a parameter
->    vector to a shape image -- on a problem the reader has already seen as
->    a B1. The physics and the CD / CL target are unchanged.
+>    thing in the setup of `drag-lift` -- the input goes from a parameter
+>    vector to a shape image -- on a kind of problem the reader has already
+>    seen as a B1. The targets are still CD and CL. The body is another
+>    one: a blunt body near the ground instead of a glider.
 
 The analysis is external-aero CFD.
 
@@ -105,8 +106,8 @@ The three steps ahead:
   `data/data-contract.md`.
 - **One operating point per dataset.** This example fixes the operating
   point and varies only the geometry. If your DOE also sweeps speed or
-  yaw, either fix them for this surrogate or use the parametric
-  `drag-lift` (which takes the operating point as input).
+  yaw, either fix them for this surrogate or use a parametric table like
+  the one of `drag-lift`, which has the operating point among its inputs.
 - A Windows PC. See *Setup* at the end -- there is no install step.
 
 You do **not** need a GPU, an internet connection while training, Python,
@@ -273,10 +274,9 @@ Three reading rules:
 3. **One operating point only.** This surrogate fixes the speed and yaw and
    varies only the shape. A predicted CD is the drag *at that operating
    point*. Asking it for the drag of the same shape at a different speed or
-   in a crosswind is outside its scope -- that is what the parametric
-   `drag-lift` (which takes the operating point as input) is for, or a
-   more advanced mixed image-plus-parameter surrogate this example does not
-   attempt.
+   yaw is outside its scope -- that takes a parametric table with the
+   operating point among its inputs, as in `drag-lift`, or a more advanced
+   mixed image-plus-parameter surrogate this example does not attempt.
 
 The model is a design-screening tool. It is not a design-certification
 tool.
@@ -336,15 +336,14 @@ dense regressor shipped here does not provide.
 
 The natural reading order around this example:
 
-- **`drag-lift` -- Drag and Lift of an Off-Road Vehicle.** The
-  parametric example this one bridges from -- the *same* external-aero
-  physics and the *same* CD / CL target, with the input a row of
-  assembly / operating numbers instead of a shape image. Reading the two
-  back to back is the cleanest way to see what "stepping one cell down
-  on the grid" means: same physics, same target, the input grows from a
-  parameter vector (Bucket B1) to an image (Bucket B2) -- and it shows
-  *why* a shape image can carry information a parameter vector could
-  not.
+- **`drag-lift` -- Drag and Lift of a Glider.** The parametric example
+  this one bridges from -- the *same* CD / CL target for another body,
+  with the input a row of parts and operating numbers instead of a shape
+  image. Reading the two back to back is the cleanest way to see what
+  "stepping one cell down on the grid" means: the same target, and the
+  input grows from a parameter vector (Bucket B1) to an image (Bucket
+  B2) -- and it shows *why* a shape image can carry information a
+  parameter vector could not.
 - **`temperature-field` -- Temperature Field of a Cooled Component.** The
   *other* single-step move off the B1 cell -- a richer *output* (a
   field) rather than a richer *input* (an image). The two together show

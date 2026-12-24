@@ -185,19 +185,20 @@ scenario enumeration lands there.
 
 ## 4. Worked examples
 
-Three specs the selector was exercised on. The spec files are not
-included here; the first describes the dataset in
-`examples/worked-cells/thermal-doe-worked-instance/`.
+Two specs the selector was exercised on. The spec files are not
+included here.
 
 | spec | what it is | expected verdict |
 |---|---|---|
-| thermal DOE | the 720-row full-factorial thermal DOE of the thermal DOE worked instance — inverse solve, sensitivities, smooth sweeps, Excel-tier deployment | **S1**, admissible {S1, S2, S4, S3} |
 | the selector's own problem | predict a family from a problem's shape | **S6**, admissible {S6} |
-| NVH rig peak SPL | a problem described as a measured NVH rig peak sound-pressure level: kinked, noisy, ~1,200 runs, no smoothness requirement | **S6**, admissible {S6, S7, S10} |
+| a peak value from a test rig | a problem described as a peak value measured on a test rig: kinked, noisy, ~1,200 runs, no smoothness requirement | **S6**, admissible {S6, S7, S10} |
 
-The first and third are the pair worth reading together. Same tool, same
-rules, opposite verdicts — because the requirements differ, not because the
-taxonomy prefers smooth families.
+Neither problem needs an inverse, gradients or smooth sweeps. With a `yes` to
+any of the three, S6 would not be admissible (section 2.4): the same data, used
+for something else, gets another verdict.
+[`examples/worked-cells/pipe-pressure-loss/`](../worked-cells/pipe-pressure-loss/WALKTHROUGH.md)
+shows what such a change of use does to four families that learned from one
+table.
 
 ---
 

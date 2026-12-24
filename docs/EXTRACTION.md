@@ -5,10 +5,11 @@ three kinds, and `PROVENANCE.yaml` records which kind each one is, why it is
 here and its content digest:
 
 - **authored** — written for this package: the packaging, the CI workflow, the
-  bibliography, the provenance falsifier and the producer-fixture READMEs;
+  bibliography, the provenance falsifier, the producer-fixture READMEs and two
+  of the worked cells, `drag-lift` and `pipe-pressure-loss`;
 - **extracted** — carried over from the maintainer's earlier work on these
   tools: the checker, the validation library, the gate engine, the
-  specification and the worked examples, byte for byte or edited for
+  specification and the other worked examples, byte for byte or edited for
   publication;
 - **modified copies** — the producer fixture packages under
   `tests/fixtures/producer_packages/`: copies of packages that producers emit,
@@ -25,13 +26,14 @@ come back.
 
 Stated plainly rather than left to be discovered.
 
-1. **The worked cells describe software that is not in this repository.**
-   Each `examples/worked-cells/*/data/data-contract.md` specifies the dataset
-   a trainer expects, and the five walkthroughs walk through a training step,
-   a packaged executable or a comparison script; none of that software ships
-   here, and each walkthrough says so at the top. The worked cells remain
-   useful as worked data contracts with synthetic datasets, but do not read
-   them as runnable end to end. In the same way, the version 1 sheet in
+1. **All worked cells but one describe software that is not in this
+   repository.** The exception is `pipe-pressure-loss`: its comparison script
+   ships, and its walkthrough runs end to end. For the other eight,
+   `data/data-contract.md` specifies the dataset a trainer expects, and four of
+   them have a walkthrough of a training step and a packaged executable; none
+   of that software ships here, and each of the four says so at the top. They
+   remain useful as worked data contracts with synthetic datasets, but do not
+   read them as runnable end to end. In the same way, the version 1 sheet in
    `examples/problem-spec/` speaks of a surrogate-family selector that is not
    included. The fix is to re-point the training step at
    `examples/reference-package/`, to end each walkthrough at the data contract
@@ -84,6 +86,6 @@ and every entry there carries a DOI, ISBN or stable URL. Two standing gates in
 |---|---|
 | `manifest.py` | The schema is package data resolved with `importlib.resources`, so it travels inside the wheel and there is no frozen-bundle special case. |
 | `safeload.py` | Self-references point at `opencontractml.safeload`. Its safetensors metadata key and format name are `__opencontractml__` and `opencontractml-safetensors-1`, and migrating an artifact off pickle uses this module's own `load_checkpoint` and `save_checkpoint`. |
-| `examples/falsifier-benchmark/` | Citation anchors replaced by the bracket keys of the works they stood for. What was one script is now one module and one results table per problem, with a shared part and a small runner; its README says what each file is. `falsifier_results.txt` is the page the one-file script printed, kept as the record of that run. Five of its sentences are corrected; dated notes at its top keep the old words and map its labels to the ones used now. |
+| `examples/falsifier-benchmark/` | Citation anchors replaced by the bracket keys of the works they stood for. What was one script is now one module and one results table per problem, with a shared part and a small runner; its README says what each file is. `falsifier_results.txt` is the page the one-file script printed, kept as the record of that run. Five of its sentences are corrected, and the words about one study it compares with have changed. Dated notes at its top keep the old words of the five, say how the verdicts speak of that study and map its labels to the ones used now. |
 | `.gitattributes` | Authored here. Without `eol=lf`, a clone on a machine with `core.autocrlf=true` rewrites `examples/reference-package/predict.py` from 5141 to 5265 bytes and all four `M013` pins fail. |
 | `tests/test_verify.py` | Schema parity resolves through `importlib.resources`, so it measures the installed package rather than the source tree. |

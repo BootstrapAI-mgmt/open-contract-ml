@@ -1,29 +1,23 @@
 #!/usr/bin/env python3
-"""
-synthesize_sample.py — Generate `sample-dataset.csv` for the drag-lift example.
+"""Write sample-dataset.csv: drag and lift of a small glider with exchangeable parts.
 
-This is a *synthetic* data generator. It computes 4 aerodynamic
-coefficients (CD, CL, CY, CM) as smooth, physics-flavoured functions
-of the underlying *physical attributes* (per slot) plus the operating
-point. Per-assembly catalog options are then labels for specific
-attribute-value sets per the catalog at data/assembly-catalog.md.
+    python synthesize_sample.py                              # the 240 rows that ship, byte for byte
+    python synthesize_sample.py --rows 1000 --seed 7 --out more.csv
 
-The reader-facing CSV that this script writes contains the catalog
-option codes (not the attribute values) so the reader can interpret
-each row as a vehicle build. The trainer resolves codes → attributes
-via the catalog at load time and trains on the attribute vector.
+A row names one part for each of five slots, a speed and an angle of attack. CD and CL follow from the
+build-up below and nothing else: no flow was computed, and no scatter is added. The glider is invented.
 
-This is NOT a CFD solver. It is NOT real aero data. Its purpose is
-to let a reader run the workflow once before producing real CFD runs.
-The illustrative-numerics discipline applies: figures derived from this
-data tell you about the synthesizer, not about CFD.
+    friction     Cf = 0.455 / (log10 Re)^2.58,  Re = V c / nu                turbulent flat plate [Raymer2018]
+    thickness    wing and tail  1 + 2 (t/c) + 60 (t/c)^4                     [Hoerner1965]
+                 body           1 + 1.5 / F^1.5 + 7 / F^3,  F = length / diameter         [Hoerner1965]
+    drag of the parts      sum of Cf * thickness * Q * wetted area, plus the landing gear     [Raymer2018]
+    lift         CL = a (alpha - alpha0),  a = 2 pi / (1 + 2 / A),  A = span^2 / area          [Anderson2017]
+    flap         moves alpha0 by -k delta,  k = 1 - (theta - sin theta) / pi,  cos theta = 2 E - 1    [Olson2015]
+    drag of the lift       CL^2 / (pi e A)                                                      [Anderson2017]
 
-Usage:
-    python synthesize_sample.py [--n-rows 200] [--out sample-dataset.csv]
-                                [--seed 42]
-
-The default invocation reproduces the shipped sample-dataset.csv
-byte-for-byte at seed=42, n-rows=200.
+Q is the interference factor, E the flap's share of the chord, delta its angle and e the span efficiency.
+Every slot can be given by its option code or by its physical attributes: see `attributes_of`.
+`[Key]` is a row of docs/REFERENCES.md.
 """
 
 from __future__ import annotations
@@ -32,382 +26,148 @@ import argparse
 import csv
 import math
 import random
-import sys
 from pathlib import Path
 
-# ---------------------------------------------------------------------------
-# Catalog: slot → list of (option_code, attribute_dict)
-# Mirrors data/assembly-catalog.md exactly. Update both together.
-# ---------------------------------------------------------------------------
+REFERENCE_AREA_M2 = 10.5          # CD and CL are on this area, whichever wing is fitted
+AIR_VISCOSITY = 1.46e-5           # m2/s, kinematic, near the ground
+BODY_LENGTH_M, BODY_DIAMETER_M, BODY_WETTED_M2 = 6.6, 0.62, 8.5
+COVERED_WING_M2 = 0.55            # the part of the wing's area that the body hides
+TAIL_THICKNESS_RATIO = 0.12
+INTERFERENCE = {"wing": 1.0, "body": 1.0, "tail": 1.04}
 
-CATALOG: dict[str, list[tuple[str, dict[str, float]]]] = {
-    "chassis_option": [
-        ("CHS-A1", {"chassis_envelope_height_mm": 1850.0, "chassis_envelope_width_mm": 1980.0}),
-        ("CHS-A2", {"chassis_envelope_height_mm": 1720.0, "chassis_envelope_width_mm": 1920.0}),
-        ("CHS-A3", {"chassis_envelope_height_mm": 1920.0, "chassis_envelope_width_mm": 2040.0}),
-    ],
-    "engine_option": [
-        ("ENG-A1", {"hood_clearance_mm": 0.0,  "grille_area_m2": 0.42}),
-        ("ENG-A2", {"hood_clearance_mm": 20.0, "grille_area_m2": 0.52}),
-        ("ENG-A3", {"hood_clearance_mm": 45.0, "grille_area_m2": 0.62}),
-    ],
-    "transmission_option": [
-        ("TRN-A1", {"tunnel_belly_clearance_mm": 110.0}),
-        ("TRN-A2", {"tunnel_belly_clearance_mm": 130.0}),
-        ("TRN-A3", {"tunnel_belly_clearance_mm": 105.0}),
-    ],
-    "clutch_option": [
-        ("CLT-A1", {"clutch_protrusion_mm": 25.0}),
-        ("CLT-A2", {"clutch_protrusion_mm": 22.0}),
-        ("CLT-A3", {"clutch_protrusion_mm": 32.0}),
-    ],
-    "cooling_option": [
-        ("COL-A1", {"radiator_frontal_area_m2": 0.32, "radiator_pressure_drop_pa": 180.0}),
-        ("COL-A2", {"radiator_frontal_area_m2": 0.42, "radiator_pressure_drop_pa": 240.0}),
-        ("COL-A3", {"radiator_frontal_area_m2": 0.48, "radiator_pressure_drop_pa": 280.0}),
-    ],
-    "intake_option": [
-        ("INT-A1", {"intake_height_above_hood_mm":   0.0, "intake_diameter_mm":   0.0}),
-        ("INT-A2", {"intake_height_above_hood_mm": 380.0, "intake_diameter_mm": 140.0}),
-        ("INT-A3", {"intake_height_above_hood_mm": 180.0, "intake_diameter_mm": 180.0}),
-    ],
-    "exhaust_option": [
-        ("EXH-A1", {"exhaust_protrusion_height_mm":   0.0, "exhaust_protrusion_width_mm":   0.0}),
-        ("EXH-A2", {"exhaust_protrusion_height_mm": 220.0, "exhaust_protrusion_width_mm":  80.0}),
-        ("EXH-A3", {"exhaust_protrusion_height_mm":  80.0, "exhaust_protrusion_width_mm": 120.0}),
-    ],
-    "fuel_option": [
-        ("FUL-A1", {"tank_underbody_drop_mm":  0.0}),
-        ("FUL-A2", {"tank_underbody_drop_mm": 35.0}),
-        ("FUL-A3", {"tank_underbody_drop_mm": 55.0}),
-    ],
-    "brakes_option": [
-        ("BRK-A1", {"brake_duct_inlet_area_m2": 0.06}),
-        ("BRK-A2", {"brake_duct_inlet_area_m2": 0.09}),
-        ("BRK-A3", {"brake_duct_inlet_area_m2": 0.12}),
-    ],
-    "cabin_option": [
-        ("CAB-A1", {"cabin_frontal_area_m2": 2.10, "cabin_length_m": 1.40, "cabin_height_mm": 1280.0}),
-        ("CAB-A2", {"cabin_frontal_area_m2": 2.45, "cabin_length_m": 2.10, "cabin_height_mm": 1380.0}),
-        ("CAB-A3", {"cabin_frontal_area_m2": 2.70, "cabin_length_m": 2.60, "cabin_height_mm": 1420.0}),
-        ("NONE",   {"cabin_frontal_area_m2": 0.00, "cabin_length_m": 0.00, "cabin_height_mm":    0.0}),
-    ],
-    "electrical_option": [
-        ("ELE-A1", {"battery_underbody_height_mm":  0.0}),
-        ("ELE-A2", {"battery_underbody_height_mm": 28.0}),
-        ("ELE-A3", {"battery_underbody_height_mm": 48.0}),
-    ],
-    "oil_option": [
-        ("OIL-A1", {"oil_cooler_frontal_area_m2": 0.00}),
-        ("OIL-A2", {"oil_cooler_frontal_area_m2": 0.08}),
-        ("OIL-A3", {"oil_cooler_frontal_area_m2": 0.05}),
-    ],
-    "rops_option": [
-        ("ROPS-A1", {"rops_lateral_projected_area_m2": 0.00, "rops_height_above_roof_mm":   0.0}),
-        ("ROPS-A2", {"rops_lateral_projected_area_m2": 1.85, "rops_height_above_roof_mm": 220.0}),
-        ("ROPS-A3", {"rops_lateral_projected_area_m2": 2.45, "rops_height_above_roof_mm": 380.0}),
-        ("NONE",    {"rops_lateral_projected_area_m2": 0.00, "rops_height_above_roof_mm":   0.0}),
-    ],
-    "steering_option": [
-        ("STR-A1", {"steering_column_diameter_mm": 24.0}),
-        ("STR-A2", {"steering_column_diameter_mm": 28.0}),
-        ("STR-A3", {"steering_column_diameter_mm": 36.0}),
-    ],
-    "suspension_front_option": [
-        ("SFR-A1", {"front_ride_height_mm": 220.0, "front_track_width_mm": 1620.0}),
-        ("SFR-A2", {"front_ride_height_mm": 280.0, "front_track_width_mm": 1680.0}),
-        ("SFR-A3", {"front_ride_height_mm": 360.0, "front_track_width_mm": 1740.0}),
-    ],
-    "suspension_rear_option": [
-        ("SRR-A1", {"rear_ride_height_mm": 220.0, "rear_track_width_mm": 1620.0}),
-        ("SRR-A2", {"rear_ride_height_mm": 290.0, "rear_track_width_mm": 1690.0}),
-        ("SRR-A3", {"rear_ride_height_mm": 360.0, "rear_track_width_mm": 1740.0}),
-    ],
+#: slot -> option code -> physical attributes. parts-catalog.md is the same table, for people.
+CATALOG = {
+    "wing_section": {
+        "SEC-13": {"section_thickness_ratio": 0.13, "section_zero_lift_deg": -2.0},
+        "SEC-15": {"section_thickness_ratio": 0.15, "section_zero_lift_deg": -3.0},
+        "SEC-17": {"section_thickness_ratio": 0.17, "section_zero_lift_deg": -4.0}},
+    "wing_tip": {
+        "TIP-15": {"wing_span_m": 15.0, "wing_area_m2": 10.5, "span_efficiency": 0.95},
+        "TIP-15W": {"wing_span_m": 15.0, "wing_area_m2": 10.6, "span_efficiency": 0.99},
+        "TIP-18": {"wing_span_m": 18.0, "wing_area_m2": 11.8, "span_efficiency": 0.95}},
+    "flap": {
+        "NONE": {"flap_chord_share": 0.0, "flap_angle_deg": 0.0},
+        "FLAP-UP": {"flap_chord_share": 0.15, "flap_angle_deg": -5.0},
+        "FLAP-DOWN": {"flap_chord_share": 0.22, "flap_angle_deg": 8.0}},
+    "tail": {
+        "TAIL-CROSS": {"tail_area_m2": 2.1, "tail_chord_m": 0.60},
+        "TAIL-T": {"tail_area_m2": 1.9, "tail_chord_m": 0.55},
+        "TAIL-V": {"tail_area_m2": 1.6, "tail_chord_m": 0.65}},
+    "landing_gear": {
+        "NONE": {"gear_frontal_area_m2": 0.0, "gear_drag_coefficient": 0.0},
+        "GEAR-WHEEL": {"gear_frontal_area_m2": 0.02, "gear_drag_coefficient": 0.30},
+        "GEAR-LEGS": {"gear_frontal_area_m2": 0.06, "gear_drag_coefficient": 0.60}},
 }
-
-# Slots where NONE is a valid option
-NONE_VALID_SLOTS = {"cabin_option", "rops_option"}
-
-# The ordered list of slots (matches CSV column order)
-ASSEMBLY_SLOTS = list(CATALOG.keys())
-
-# Derived: full ordered list of physical-attribute names (one model-input vector)
-def _all_attribute_names() -> list[str]:
-    names = []
-    for slot in ASSEMBLY_SLOTS:
-        # the first option's attribute keys define the schema for that slot
-        attrs = CATALOG[slot][0][1]
-        names.extend(sorted(attrs.keys()))
-    return names
-
-ATTRIBUTE_NAMES = _all_attribute_names()
-
-# Lookup helper: option_code → attribute dict (per slot)
-def resolve_to_attributes(slot: str, code: str) -> dict[str, float]:
-    for opt_code, attrs in CATALOG[slot]:
-        if opt_code == code:
-            return dict(attrs)
-    raise ValueError(f"Unknown option code {code!r} for slot {slot!r}")
+#: name, lowest value, highest value; both are written with two decimals
+OPERATING_POINT = (("speed_ms", 20.0, 50.0), ("angle_of_attack_deg", -2.0, 5.0))
+TARGETS = ("CD", "CL")
+COLUMNS = [*CATALOG, *(name for name, *_ in OPERATING_POINT), *TARGETS]
 
 
-# ---------------------------------------------------------------------------
-# Aero model — driven by physical attributes
-# ---------------------------------------------------------------------------
-# The aero model below computes (CD, CL, CY, CM) as smooth functions of the
-# 27 physical attributes + (speed_kmh, yaw_deg). The intent is for the
-# response surface to be (a) reasonable for an off-road utility vehicle
-# at highway cruise, (b) smooth enough that the GBM can learn it well
-# with ~200 training rows, and (c) physics-flavoured enough that
-# attribute-based generalization is meaningful (e.g., predicting a new
-# snorkel height between two catalog values gives a sensible CD delta).
-#
-# The numbers below are illustrative — not derived from a specific
-# wind-tunnel or CFD study. The synthesizer is a hand-built physics
-# pastiche, not a substitute for real CFD.
-
-BASELINE = {"CD": 0.34, "CL": 0.05, "CY": 0.00, "CM": 0.00}
-
-def _aero_from_attributes(attrs: dict[str, float], speed_kmh: float,
-                          yaw_deg: float, rng: random.Random
-                          ) -> tuple[float, float, float, float]:
-    """Compute (CD, CL, CY, CM) from the attribute dict + operating point."""
-    cd = BASELINE["CD"]
-    cl = BASELINE["CL"]
-    cy = BASELINE["CY"]
-    cm = BASELINE["CM"]
-
-    # --- chassis envelope: drives baseline frontal-area and side-area effects ---
-    # nominal heights/widths centered around mid-catalog options
-    cd += 0.00012 * (attrs["chassis_envelope_height_mm"] - 1850.0)  # ~ +/-0.012 per +/-100 mm
-    cd += 0.00015 * (attrs["chassis_envelope_width_mm"]  - 1980.0)
-    cl += 0.00004 * (attrs["chassis_envelope_height_mm"] - 1850.0)
-
-    # --- engine: hood clearance is a bulge; grille is mass-flow demand ---
-    cd += 0.00040 * attrs["hood_clearance_mm"]                     # +0.018 at +45 mm
-    cd += 0.080  * (attrs["grille_area_m2"] - 0.42)                # +0.016 at +0.20 m^2
-
-    # --- transmission/clutch/electrical/oil/steering/fuel: small/weak ---
-    cd += 0.00005 * (attrs["tunnel_belly_clearance_mm"] - 110.0)   # very small
-    cd += 0.00010 * (attrs["clutch_protrusion_mm"]      - 22.0)
-    cd += 0.00010 * attrs["battery_underbody_height_mm"]
-    cd += 0.00006 * attrs["steering_column_diameter_mm"]
-    cd += 0.00020 * attrs["tank_underbody_drop_mm"]
-    cd += 0.060  * attrs["oil_cooler_frontal_area_m2"]
-
-    # --- cooling: front-face mass-flow penalty ---
-    cd += 0.090 * (attrs["radiator_frontal_area_m2"] - 0.32)        # +0.015 at +0.16 m^2
-    cd += 4.5e-5 * (attrs["radiator_pressure_drop_pa"] - 180.0)     # +0.005 at +110 Pa
-
-    # --- intake: snorkel / vertical drag tower ---
-    intake_h = attrs["intake_height_above_hood_mm"]
-    intake_d = attrs["intake_diameter_mm"]
-    # frontal-area product is roughly h * d (mm^2). Effect on CD is linear-ish in
-    # that product, scaled to give +0.040 for a 380x140 snorkel (53200 mm^2).
-    intake_frontal_mm2 = intake_h * intake_d
-    cd += 0.040 * intake_frontal_mm2 / 53200.0
-    cl += 0.004 * intake_h / 380.0
-
-    # --- exhaust: external protrusion drag (surface bulge) ---
-    exh_h = attrs["exhaust_protrusion_height_mm"]
-    exh_w = attrs["exhaust_protrusion_width_mm"]
-    exh_frontal_mm2 = exh_h * exh_w
-    cd += 0.012 * exh_frontal_mm2 / 17600.0  # +0.012 at 220x80 high-mount
-    cl += 0.0001 * exh_h / 220.0
-
-    # --- brakes: cooling ducts add to underhood pressure-recovery loss ---
-    cd += 0.18 * (attrs["brake_duct_inlet_area_m2"] - 0.06)  # +0.011 at +0.06 m^2
-
-    # --- cabin: dominant frontal-area driver (could be zero for open-frame) ---
-    cd += 0.015 * (attrs["cabin_frontal_area_m2"] - 2.10)  # negative for NONE
-    cd += -0.005 * (attrs["cabin_length_m"] - 1.40)         # longer cabin smooths flow slightly
-    cd += 0.00010 * (attrs["cabin_height_mm"] - 1280.0)
-    cl += 0.007 * (attrs["cabin_frontal_area_m2"] - 2.10)
-    cl += 0.00006 * (attrs["cabin_height_mm"] - 1280.0)
-
-    # When cabin is absent (NONE → all zeros) the deltas push CD/CL DOWN, which is
-    # physically right: an open-frame ATV has dramatically lower frontal area.
-    # The numeric drop from a CAB-A1 build to a NONE build is ~ -0.032 in CD.
-
-    # --- rops: exposed cage is a trip-wire drag generator + lateral surface ---
-    rops_area = attrs["rops_lateral_projected_area_m2"]
-    rops_h    = attrs["rops_height_above_roof_mm"]
-    cd += 0.030 * rops_area / 1.85           # +0.030 at ROPS-A2
-    cd += 0.000060 * rops_h                  # mild additional at hi-rise
-    cl += 0.010 * rops_area / 1.85
-    cl += 0.000020 * rops_h
-
-    # --- suspension: ride height + track width drive stance + crosswind exposure ---
-    sfr_h = attrs["front_ride_height_mm"]
-    srr_h = attrs["rear_ride_height_mm"]
-    sfr_w = attrs["front_track_width_mm"]
-    srr_w = attrs["rear_track_width_mm"]
-    cd += 0.00012 * (sfr_h - 220.0)         # +0.017 at long-travel front
-    cd += 0.00010 * (srr_h - 220.0)
-    cl += 0.00006 * (sfr_h - 220.0)
-    cl += 0.00005 * (srr_h - 220.0)
-    cd += 0.00005 * ((sfr_w - 1620.0) + (srr_w - 1620.0))
-
-    # --- speed effects (mild) ---
-    speed_norm = (speed_kmh - 95.0) / 35.0
-    cd += -0.005 * speed_norm   # slight Re reduction
-    cl += +0.008 * speed_norm   # mild ground-effect interaction
-
-    # --- yaw effects: dominant non-trivial physics ---
-    yaw_rad = math.radians(yaw_deg)
-    sin_yaw = math.sin(yaw_rad)
-    abs_sin = abs(sin_yaw)
-
-    # Per-attribute lateral-exposure amplitudes for CY and CM. Each attribute that
-    # contributes lateral surface area at exposed positions amplifies the
-    # yaw-response of CY (side force) and CM (yawing moment).
-    cy_amp = 0.05  # baseline lateral surface of the vehicle
-    cm_amp = 0.02
-
-    # intake snorkel: tall and exposed
-    cy_amp += 0.18 * intake_frontal_mm2 / 53200.0
-    cm_amp += 0.05 * intake_frontal_mm2 / 53200.0
-    # exhaust side-exit: lateral surface
-    cy_amp += 0.08 * exh_w / 120.0
-    cm_amp += 0.02 * exh_w / 120.0
-    # rops cage: huge lateral surface when exposed
-    cy_amp += 0.28 * rops_area / 1.85
-    cm_amp += 0.08 * rops_area / 1.85
-    # tall suspension: more body exposed to crosswind
-    cy_amp += 0.05 * (sfr_h - 220.0) / 140.0
-    cm_amp += 0.01 * (sfr_h - 220.0) / 140.0
-    # cabin: big lateral surface
-    cy_amp += 0.12 * (attrs["cabin_frontal_area_m2"] / 2.10)
-    cm_amp += 0.04 * (attrs["cabin_frontal_area_m2"] / 2.10)
-
-    cy += cy_amp * sin_yaw
-    cm += cm_amp * sin_yaw
-
-    # CD increases under yaw (effective frontal area grows)
-    cd += 0.15 * abs_sin * (1.0 + 0.4 * (cy_amp - 0.05))
-    # CL responds modestly to yaw via roof / fender flow
-    cl += 0.06 * abs_sin
-
-    # --- noise (CFD-vs-test scatter / numerical noise) ---
-    cd += rng.gauss(0, 0.008)
-    cl += rng.gauss(0, 0.008)
-    cy += rng.gauss(0, 0.006)
-    cm += rng.gauss(0, 0.004)
-
-    return cd, cl, cy, cm
+# ---------------------------------------------------------------------------- from a code to its attributes
+def attributes_of(row):
+    """The physical attributes of a row. Every slot is given by its option code or by all of its attributes:
+    not by both, and not by some of them."""
+    found = {}
+    for slot, options in CATALOG.items():
+        names = list(next(iter(options.values())))
+        code = row.get(slot) or None
+        given = [name for name in names if row.get(name) not in (None, "")]
+        if code and given:
+            raise ValueError("%s: give its option code or its attributes, not both" % slot)
+        if code:
+            if code not in options:
+                raise ValueError("%s: no option %r in the catalog; it has %s" % (slot, code, ", ".join(options)))
+            found.update(options[code])
+        elif given == names:
+            found.update({name: float(row[name]) for name in names})
+        else:
+            raise ValueError("%s: give its option code, or all of %s" % (slot, ", ".join(names)))
+    return found
 
 
-# ---------------------------------------------------------------------------
-# Plausibility filter (same as before)
-# ---------------------------------------------------------------------------
-
-def _is_plausible_build(build: dict[str, str]) -> bool:
-    cab = build.get("cabin_option")
-    rops = build.get("rops_option")
-    # Open-frame cab can't have an internal cage
-    if cab == "NONE" and rops == "ROPS-A1":
-        return False
-    return True
+# ---------------------------------------------------------------------------- the build-up
+def friction(speed, length):
+    return 0.455 / math.log10(speed * length / AIR_VISCOSITY) ** 2.58
 
 
-# ---------------------------------------------------------------------------
-# Sampling
-# ---------------------------------------------------------------------------
-
-def _sample_build(rng: random.Random) -> dict[str, str]:
-    while True:
-        build = {}
-        for slot in ASSEMBLY_SLOTS:
-            codes = [opt for opt, _ in CATALOG[slot]]
-            if slot in NONE_VALID_SLOTS:
-                # weight: regular options each 2x, NONE 1x
-                weights = [1 if c == "NONE" else 2 for c in codes]
-                code = rng.choices(codes, weights=weights, k=1)[0]
-            else:
-                # regular options only (NONE shouldn't be in the catalog list for these slots anyway)
-                regular = [c for c in codes if c != "NONE"]
-                code = rng.choice(regular)
-            build[slot] = code
-        if _is_plausible_build(build):
-            return build
+def surface_thickness_factor(ratio):
+    return 1.0 + 2.0 * ratio + 60.0 * ratio ** 4
 
 
-def _sample_operating_point(rng: random.Random) -> tuple[float, float]:
-    speed = round(rng.uniform(60.0, 130.0), 1)
-    if rng.random() < 0.6:
-        yaw = round(rng.gauss(0.0, 3.0), 1)
-    else:
-        yaw = round(rng.uniform(-15.0, 15.0), 1)
-    yaw = max(-15.0, min(15.0, yaw))
-    return speed, yaw
+def body_thickness_factor(fineness):
+    return 1.0 + 1.5 / fineness ** 1.5 + 7.0 / fineness ** 3
 
 
-def _build_attributes(build: dict[str, str]) -> dict[str, float]:
-    """Resolve a (slot → code) build into the full physical-attribute dict."""
-    attrs = {}
-    for slot, code in build.items():
-        attrs.update(resolve_to_attributes(slot, code))
-    return attrs
+def lift_slope(aspect):
+    """Per radian."""
+    return 2.0 * math.pi / (1.0 + 2.0 / aspect)
 
 
-# ---------------------------------------------------------------------------
-# CLI
-# ---------------------------------------------------------------------------
-
-# Column order must match data-contract.md exactly
-COLUMNS = ASSEMBLY_SLOTS + ["speed_kmh", "yaw_deg",
-                            "CD", "CL", "CY", "CM",
-                            "notes"]
+def flap_effect(chord_share):
+    """How far the angle of no lift moves for each degree of flap."""
+    theta = math.acos(2.0 * chord_share - 1.0)
+    return 1.0 - (theta - math.sin(theta)) / math.pi
 
 
-def synthesize(n_rows: int, seed: int) -> list[dict[str, object]]:
+def coefficients(row):
+    """(CD, CL) of a row of the table, each slot given either way."""
+    part, speed = attributes_of(row), float(row["speed_ms"])
+    area, span = part["wing_area_m2"], part["wing_span_m"]
+    aspect = span ** 2 / area
+
+    angle = (float(row["angle_of_attack_deg"]) - part["section_zero_lift_deg"]
+             + flap_effect(part["flap_chord_share"]) * part["flap_angle_deg"])
+    lift = lift_slope(aspect) * math.radians(angle)                      # on the wing's own area
+    drag_of_lift = lift ** 2 / (math.pi * part["span_efficiency"] * aspect)
+
+    drag_areas = [
+        friction(speed, area / span) * surface_thickness_factor(part["section_thickness_ratio"])
+        * INTERFERENCE["wing"] * 2.0 * (area - COVERED_WING_M2),
+        friction(speed, BODY_LENGTH_M) * body_thickness_factor(BODY_LENGTH_M / BODY_DIAMETER_M)
+        * INTERFERENCE["body"] * BODY_WETTED_M2,
+        friction(speed, part["tail_chord_m"]) * surface_thickness_factor(TAIL_THICKNESS_RATIO)
+        * INTERFERENCE["tail"] * 2.0 * part["tail_area_m2"],
+        part["gear_frontal_area_m2"] * part["gear_drag_coefficient"],
+        drag_of_lift * area,
+    ]
+    return sum(drag_areas) / REFERENCE_AREA_M2, lift * area / REFERENCE_AREA_M2
+
+
+# ---------------------------------------------------------------------------- the table
+def make_rows(count, seed):
+    """Each number's range is cut into `count` equal parts, and every part is used once. Each option of a slot
+    is used equally often, as nearly as `count` allows."""
     rng = random.Random(seed)
+
+    def shuffled():
+        return sorted(range(count), key=lambda part: rng.random())
+    columns = [[list(options)[part * len(options) // count] for part in shuffled()] for options in CATALOG.values()]
+    columns += [[round(low + (high - low) * (part + rng.random()) / count, 2) for part in shuffled()]
+                for _, low, high in OPERATING_POINT]
     rows = []
-    for i in range(n_rows):
-        build = _sample_build(rng)
-        speed, yaw = _sample_operating_point(rng)
-        attrs = _build_attributes(build)
-        cd, cl, cy, cm = _aero_from_attributes(attrs, speed, yaw, rng)
-        row = {slot: build[slot] for slot in ASSEMBLY_SLOTS}
-        row["speed_kmh"] = speed
-        row["yaw_deg"] = yaw
-        row["CD"] = round(cd, 4)
-        row["CL"] = round(cl, 4)
-        row["CY"] = round(cy, 4)
-        row["CM"] = round(cm, 4)
-        row["notes"] = ""
-        rows.append(row)
+    for values in zip(*columns):
+        drag, lift = coefficients(dict(zip(COLUMNS, values)))
+        rows.append((*values, round(drag, 5), round(lift, 4)))
     return rows
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--n-rows", type=int, default=200,
-                        help="Number of synthetic rows to generate (default: 200)")
-    parser.add_argument("--seed", type=int, default=42,
-                        help="Random seed for reproducibility (default: 42)")
-    parser.add_argument("--out", type=Path, default=Path("sample-dataset.csv"),
-                        help="Output CSV path (default: sample-dataset.csv)")
-    args = parser.parse_args(argv)
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--rows", type=int, default=240)
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--out", type=Path, default=Path(__file__).with_name("sample-dataset.csv"))
+    args = ap.parse_args()
 
-    rows = synthesize(args.n_rows, args.seed)
-
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    with args.out.open("w", newline="", encoding="utf-8") as fh:
-        writer = csv.DictWriter(fh, fieldnames=COLUMNS)
-        writer.writeheader()
+    rows = make_rows(args.rows, args.seed)
+    with open(args.out, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(COLUMNS)
         writer.writerows(rows)
-
-    print(f"Wrote {len(rows)} rows to {args.out}")
-    print(f"  seed = {args.seed}")
-    print(f"  CD range: {min(r['CD'] for r in rows):.3f} – {max(r['CD'] for r in rows):.3f}")
-    print(f"  CL range: {min(r['CL'] for r in rows):.3f} – {max(r['CL'] for r in rows):.3f}")
-    print(f"  CY range: {min(r['CY'] for r in rows):.3f} – {max(r['CY'] for r in rows):.3f}")
-    print(f"  CM range: {min(r['CM'] for r in rows):.3f} – {max(r['CM'] for r in rows):.3f}")
-    print(f"  cabin=NONE rows: {sum(1 for r in rows if r['cabin_option'] == 'NONE')}")
-    print(f"  rops=NONE rows:  {sum(1 for r in rows if r['rops_option'] == 'NONE')}")
-    print(f"  catalog → attribute physical-attribute count: {len(ATTRIBUTE_NAMES)}")
-    return 0
+    drags, lifts = [row[-2] for row in rows], [row[-1] for row in rows]
+    print("wrote %d rows to %s" % (len(rows), args.out))
+    print("CD from %.4f to %.4f, CL from %.2f to %.2f" % (min(drags), max(drags), min(lifts), max(lifts)))
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

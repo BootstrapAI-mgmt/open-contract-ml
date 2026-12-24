@@ -463,7 +463,7 @@ The natural reading order around this example:
   "stepping one cell right on the grid" means: same physics, same
   inputs, the output grows from a scalar (Bucket B1) to a field (Bucket
   B2).
-- **`drag-lift` -- Drag and Lift of an Off-Road Vehicle.** The
+- **`drag-lift` -- Drag and Lift of a Glider.** The
   external-aero B1. Its downward neighbour on the grid (`n=2, m=1`,
   `drag-from-shape`) is the *other* single-step move off B1 -- a richer
   input rather than a richer output.

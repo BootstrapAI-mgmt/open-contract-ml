@@ -34,7 +34,7 @@ RESULTS = BENCH / "results"
 
 #: The page the one-file version of the benchmark printed on Linux. It is kept as a record.
 EARLIER_PAGE = BENCH / "falsifier_results.txt"
-EARLIER_SHA256 = "f6c1b6cd2e7d856929ac0e63ffb0b2c924b096063d8449071f189c27d15c4f6a"
+EARLIER_SHA256 = "fda0ee39257b8ac3b65b83bc63c5c0636fdeef2201f9720b58849783f85f5bac"
 
 spec = importlib.util.spec_from_file_location("falsifier_benchmark", BENCH / "falsifier_benchmark.py")
 runner = importlib.util.module_from_spec(spec)

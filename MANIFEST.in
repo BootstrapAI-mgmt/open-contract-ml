@@ -7,7 +7,8 @@
 # tracked file has a provenance record, no markdown link dangles -- need a git
 # checkout of the whole repository, so they stay out of the sdist. So does the
 # test of the problem spec: the sheets, blank forms and filled specs it holds the
-# checker to are documents of the repository, in examples/problem-spec/.
+# checker to are documents of the repository, in examples/problem-spec/. And so
+# does the test of the worked cells, because the cells do not ship.
 #
 # The changelog ships, so a source distribution says what changed in it. The
 # contributing, security and agent notes are about working on this repository,
@@ -22,4 +23,5 @@ graft examples/falsifier-benchmark
 exclude tests/test_provenance.py
 exclude tests/test_link_integrity.py
 exclude tests/test_problem_spec.py
+exclude tests/test_worked_cells.py
 global-exclude *.py[cod]
