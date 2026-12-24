@@ -55,8 +55,15 @@ def make_design(setting, d, stream):
     if levels:
         axes = [np.linspace(0.0, 1.0, m) for m in levels]
         return np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, d)
-    rng = streams.rng(stream, streams.DESIGN, setting.n)
+    rng = streams.rng(stream, streams.DESIGN, setting.n, draw=setting.draw)
     return qmc.LatinHypercube(d=d, seed=rng).random(setting.n)
+
+
+def noise_at(setting, X):
+    """The standard deviation of a setting's noise at the inputs X, as a share of the range."""
+    if setting.noise_to is None:
+        return setting.noise
+    return setting.noise + (setting.noise_to - setting.noise) * X[:, 0]
 
 
 def training_data(problem, setting, range_ref):
@@ -64,8 +71,8 @@ def training_data(problem, setting, range_ref):
     X = make_design(setting, problem.d, problem.stream)
     y = problem.value(X)
     if setting.noise > 0:
-        noise = streams.rng(problem.stream, streams.NOISE, setting.n).standard_normal(len(X))
-        y = y + setting.noise * range_ref * noise
+        noise = streams.rng(problem.stream, streams.NOISE, setting.n, draw=setting.draw)
+        y = y + noise_at(setting, X) * range_ref * noise.standard_normal(len(X))
     return X, y
 
 
@@ -158,15 +165,20 @@ def make_rays(d, rng, K=24):
     return {"ax": ax, "diag": diag}
 
 
+def output_range(problem):
+    """The range of a problem's true function, which every error and every noise level is a share of."""
+    rng = streams.rng(problem.stream, streams.RANGE)
+    y = problem.value(rng.uniform(0, 1, size=(N_RANGE, problem.d)))
+    return float(y.max() - y.min())
+
+
 def build_fixture(problem):
     """Everything a problem is scored on, drawn once from its stream."""
-    d, f = problem.d, problem.value
+    d, f, range_ref = problem.d, problem.value, output_range(problem)
 
     def draw(use):
         return streams.rng(problem.stream, use)
 
-    y_range = f(draw(streams.RANGE).uniform(0, 1, size=(N_RANGE, d)))
-    range_ref = float(y_range.max() - y_range.min())
     fx = {
         "range": range_ref,
         "test": draw(streams.TEST).uniform(0, 1, size=(SIZES["n_test"], d)),

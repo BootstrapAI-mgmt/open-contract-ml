@@ -12,6 +12,17 @@ implements are separate numbers: `opencontractml.__version__` is the first,
 - `falsifier_benchmark.py --changed-from <git revision>` limits a run to the
   problems a change touches. A new CI job uses it to run those problems at their
   smallest settings on every pull request.
+- The falsifier benchmark measures two more things on the functions it already has,
+  each in tables and on a page of its own. The six earlier tables and their page do
+  not change.
+  - Error bands (`results/bands.txt`): of the 90 % band that a family gives of itself,
+    the share of new observations it holds, its width and its interval score, for
+    least squares, the Gaussian process and a quantile forest (`S6Q`). Eighteen settings
+    with ten training draws each, among them noise that grows ninefold along an input.
+  - Directions (`results/monotone.txt`): how far a prediction travels against the
+    direction of a function that only rises, or only falls, with each input, for the nine
+    families, the quantile forest and boosted trees held to the direction (`S6m`).
+    Nine settings with three training draws each.
 
 ### Changed
 

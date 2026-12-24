@@ -4,8 +4,8 @@ REM  Falsifier Benchmark - SHORT RUN (click-to-run)
 REM  Double-click this file to run every problem and family at its
 REM  smallest settings, in a few minutes, and to compare what comes
 REM  out with the tables in results. It writes NOTHING.
-REM  The full run takes about a quarter of an hour, OVERWRITES the
-REM  tables and is a deliberate typed command:
+REM  The full run takes about 20 minutes, OVERWRITES the tables
+REM  and is a deliberate typed command:
 REM  python falsifier_benchmark.py
 REM ============================================================
 cd /d "%~dp0"

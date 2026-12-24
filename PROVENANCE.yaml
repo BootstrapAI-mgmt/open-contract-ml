@@ -19,13 +19,13 @@ authored:
     weekly and on demand), then builds the wheel and drives the installed checker from outside the
     checkout so that a packaging fault cannot hide behind a green source-tree run; on a pull request it
     also runs the benchmark problems the change touches at their smallest settings
-  sha256: ccdc920358f113553e7f343406e412e1ff4d67ae2325a18fda62f6e2e4396926
+  sha256: b602916dbc071f0f73b5d98c043d51df2fd7ae88fd4fe7515db99fb47949bfd5
 - path: .gitignore
   why: build/venv/cache exclusions
   sha256: 38c5a9d7013ee239145bf21a49ac5006eb48f7f5b2f1057a5e6aef6a44fbd44a
 - path: CHANGELOG.md
   why: what changed in each release, newest first; the sdist carries it
-  sha256: 03c422536e1039b9d3a4ec3999e069ce772321476d4c4acd316673f89bfdeed9
+  sha256: b3e3c5202fbe2d3cac33b75d0172588250595e88d48f01edda45c02046fba9ae
 - path: CLAUDE.md
   why: notes for coding agents - the commands, what the tests enforce and what never to do here
   sha256: 2ae60bc7728350f10e7b75f751578ca9ace514d10909f4b49a56c2bb0f8701a9
@@ -56,7 +56,7 @@ authored:
   sha256: ed55db50891bac9fcc0cf50d40384a5ae77972753bae34e83da3a1523ec25257
 - path: docs/REFERENCES.md
   why: the repository's bibliography; every [Key] citation resolves to an entry here
-  sha256: 0c6b2be66e8a7b83a76c09ee0ed53909e7aa69fd9b335a90f4a1b8be1005f087
+  sha256: 3dc9f6620a72ad4e4e9b2d2ddba1fd8f194a6592a1f048dd5574ce4c9d20d695
 - path: docs/STANDARDS-ALIGNMENT.md
   why: where the Contract sits relative to the ASME VVUQ standards and the nearest related work, and where
     it does not reach
@@ -76,45 +76,115 @@ authored:
 - path: examples/falsifier-benchmark/README.md
   why: how to run the falsifier benchmark, what its columns, families and problems are, how closely a run
     repeats and how to add a problem
-  sha256: 0c73083af691b0bd8fafede74cb1d10a44757b5dc467b9f5394eb5d1796857d1
+  sha256: 28db482415a824cea0a8b4ae1f604982a1c8ea974a2862d750e68508a7bafff2
 - path: examples/falsifier-benchmark/problems/__init__.py
   why: says how a problem module of the falsifier benchmark is found
   sha256: e6c3a5c10d46c5edb705f6a99a43442b99fce8bd26d6435e01ed0e79e2febec8
+- path: examples/falsifier-benchmark/problems/kinked_bands.py
+  why: the error bands of three families on the function of the falsifier benchmark's kinked problem
+  sha256: 081083d88d6bffb7c25d966ac456b96ae2fccdfcd9ab76237901bbdfce4c1ba2
+- path: examples/falsifier-benchmark/problems/linear_monotone.py
+  why: whether predictions keep the direction of the function of the falsifier benchmark's linear
+    problem
+  sha256: 99636762575f2d8d6ef33e9ea7b108ac8822bc4c0ba450aec8c723b891726038
+- path: examples/falsifier-benchmark/problems/quad_int_bands.py
+  why: the error bands of three families on the function of the falsifier benchmark's quad-int
+    problem
+  sha256: de9c4054000e1d87085385ffe40938af85b7fcdf6d4a71807bfed092cf77f7e9
+- path: examples/falsifier-benchmark/problems/quad_int_monotone.py
+  why: whether predictions keep the direction of the function of the falsifier benchmark's quad-int
+    problem
+  sha256: 6bd2fc125906d91b20ea9670dfe375705e5c0d3f58ab19d34499ce5d6f259a36
+- path: examples/falsifier-benchmark/problems/sin_exp_bands.py
+  why: the error bands of three families on the function of the falsifier benchmark's sin-exp problem
+  sha256: ddfe991ac6d2a07aff249d917b8e74e93d06b7d228ea37db9f0433027bc30f8a
+- path: examples/falsifier-benchmark/problems/step_monotone.py
+  why: whether predictions keep the direction of the function of the falsifier benchmark's step
+    problem
+  sha256: 23372fe3cf8ffa16d611d11824172886ac004ca46ac5f5ba258c570d77150f9b
 - path: examples/falsifier-benchmark/requirements.txt
   why: the library versions the falsifier benchmark's tables were made with, which the short run in CI
     installs
   sha256: 0173e6c32e839fc16ac4a4c939373b3e4371b53606c6438115c0c91d1aeb0591
+- path: examples/falsifier-benchmark/results/bands.txt
+  why: the falsifier benchmark's readable page on error bands, written by its runner from three
+    results tables
+  sha256: cd5aabda0eb9dfc0e8ed0bef73cb4e7ac4b0270870b37ad4d22d70d927aab1d6
+- path: examples/falsifier-benchmark/results/kinked-bands.json
+  why: the falsifier benchmark's results on error bands on the function of kinked, written by its
+    runner
+  sha256: 6e2448abaf4f31ebac4c5d9d9c69b2a6a537fb9421351cf8b382f015a1677649
 - path: examples/falsifier-benchmark/results/kinked.json
   why: the falsifier benchmark's results on the kinked problem, written by its runner
   sha256: 0a3ba4e6a04cb9142fbedb9155d1aecd00cd55308b52745b56cf71f2fffa4210
+- path: examples/falsifier-benchmark/results/linear-monotone.json
+  why: the falsifier benchmark's results on directions on the function of linear, written by its
+    runner
+  sha256: cabbf050ea20a251388cd08887ed37c40894ce3ea868a0c651706980bc27576a
 - path: examples/falsifier-benchmark/results/linear.json
   why: the falsifier benchmark's results on the linear problem, written by its runner
   sha256: 31eb56fa7f9e9b767f4cfc02ed465fc58c5e6e0c9a09818144f6a8cbd9db5770
+- path: examples/falsifier-benchmark/results/monotone.txt
+  why: the falsifier benchmark's readable page on directions, written by its runner from three
+    results tables
+  sha256: 4ffe7d202e4f5e9f9e15c47f5acdff83b5e72509e01f6bb8408574bcb8db6979
 - path: examples/falsifier-benchmark/results/page.txt
   why: the falsifier benchmark's readable page, written by its runner from the six results tables
   sha256: b254ae25b061faec95aa838db099cbfe8dbbdc21a3151660657153b10e0b39c0
+- path: examples/falsifier-benchmark/results/quad-int-bands.json
+  why: the falsifier benchmark's results on error bands on the function of quad-int, written by its
+    runner
+  sha256: 520e85788dfd4b624b5f33efd9765d78902dc23290ae9274f8aedc0dd769f1b7
+- path: examples/falsifier-benchmark/results/quad-int-monotone.json
+  why: the falsifier benchmark's results on directions on the function of quad-int, written by its
+    runner
+  sha256: 16181c32712e721700afbd1f14e3d3ba02412f913e7a31a47f2e6078f999ef36
 - path: examples/falsifier-benchmark/results/quad-int.json
   why: the falsifier benchmark's results on the quad-int problem, written by its runner
   sha256: c03bf1c4e09329de32fc0836c8812124a646437ada87bf2ca9898c8b78bdc8bc
+- path: examples/falsifier-benchmark/results/sin-exp-bands.json
+  why: the falsifier benchmark's results on error bands on the function of sin-exp, written by its
+    runner
+  sha256: f2cbfcef613ffe9ae2defe14bbcf0168d49a0dd80a970dec828770d04424d640
 - path: examples/falsifier-benchmark/results/sin-exp.json
   why: the falsifier benchmark's results on the sin-exp problem, written by its runner
   sha256: 2506476f32b6a8ad03854aea20e095a1d01e62c47b2e5fb692f8b0d00b2ebbcc
 - path: examples/falsifier-benchmark/results/smooth5.json
   why: the falsifier benchmark's results on the smooth5 problem, written by its runner
   sha256: 3d2deb9003c8c791854f84fd7ff65ed790cf451e1a17ea7bd30eaa40c6c9ab76
+- path: examples/falsifier-benchmark/results/step-monotone.json
+  why: the falsifier benchmark's results on directions on the function of step, written by its runner
+  sha256: ef99873ef85ec90cfcd628673d308e5575b0d01fbc855aaddf7917325942a134
 - path: examples/falsifier-benchmark/results/step.json
   why: the falsifier benchmark's results on the step problem, written by its runner
   sha256: 35833b58e00dde7a1550b2ea39a97aac884a5c4f9042ebb69a84f3c4f6d113a4
 - path: examples/falsifier-benchmark/shared/__init__.py
   why: says what the falsifier benchmark's shared folder is
   sha256: 95a20513311a25760e8044fb6948d4997108a234f73a093030f8b216f72debd9
+- path: examples/falsifier-benchmark/shared/bands.py
+  why: runs the falsifier benchmark's tables on error bands, and says what a band is asked for and how
+    it is scored
+  sha256: 07b3b9b6686e1d4398042f663cad63eb72bc2ea7a4e2614f417d1f4b94dcc770
+- path: examples/falsifier-benchmark/shared/draws.py
+  why: what the falsifier benchmark's pages on several training draws share
+  sha256: 6108a55091599b7a91332193fe646f511daaf6fa674fb4969470a0938eff7243
+- path: examples/falsifier-benchmark/shared/monotone.py
+  why: runs the falsifier benchmark's tables on directions, and measures how far a prediction travels
+    the wrong way
+  sha256: 426016ebc0e4d5bfc627703d31d02eb5e760abf40d9f4c223c4eac5f52699e5e
+- path: examples/falsifier-benchmark/shared/page_bands.py
+  why: writes the falsifier benchmark's page on error bands from its three results tables
+  sha256: fb029eba78e695c4e8b3ff8fab1109196a9e5862d9f339f59eb61e08ddf7c29e
+- path: examples/falsifier-benchmark/shared/page_monotone.py
+  why: writes the falsifier benchmark's page on directions from its three results tables
+  sha256: 90d50115883ee5a19dd4910b5243f165c41398143cbcd57e27b11669ef70e98e
 - path: examples/falsifier-benchmark/shared/streams.py
   why: the falsifier benchmark's seed and random streams, the same draws as before the script was split
-  sha256: 9dc9478a82e044f163fc10f99ef7ca2a20e63cddfcb3c313eae28133e844c084
+  sha256: 84e229e67a411417ebd2db6792de06e9a15b2e908158aa5dfc6b2e35f12488c0
 - path: examples/falsifier-benchmark/shared/tables.py
   why: the format of the falsifier benchmark's results tables, their seal, and the tolerance a fresh run is
     held to
-  sha256: 9c0b55df39fa44df72bc377d842a6e2ed6e13607d16d55758ea0aab01df23483
+  sha256: 86c256ea1d49693cee42e0270958cd1ea171d1fad9e56dd6265a49a5ec109f83
 - path: examples/reference-field-package/manifest.yaml
   why: the manifest of the reference field package, written by examples/build_reference_field_package.py
   sha256: 4e93a28e060ebcec1978206bfe34b5f51fbfec858edc5372a0ec3e6c3ab900d4
@@ -183,11 +253,16 @@ authored:
     - every keyword applied, every constraint rejected where an independent validator rejects it, and an
     unappliable keyword refused
   sha256: 777c65d3e566fcbb47294f4a385d4443817ad0d3704b7c439ab175b710722078
+- path: tests/test_falsifier_bands_and_directions.py
+  why: holds the falsifier benchmark's tables on error bands and on directions to calculations of
+    their own, to the main tables, to a fresh run and to what their pages and the README say of them,
+    and shows each check failing on a planted change
+  sha256: 46c494877a42d19262de08a41cda961fa872f3ba28213155ae24e550988d3953
 - path: tests/test_falsifier_benchmark.py
   why: holds the falsifier benchmark's tables to their page, to the page of the earlier run and to a fresh
     run of its two fastest families and of one row each of two slow ones, and shows each check failing
     on a planted change
-  sha256: 634afa15395eab5f8cbc424b1e9d482ed074eb6e554d9f474cfb225334347bda
+  sha256: 83a461c838689d7ed57e30e3007d79688f3ffc1947af7f02baef1c317f22d411
 - path: tests/test_gate.py
   why: tests of the V3 declarations of the gate engine
   sha256: 7f903ea54f0b8c99c034e040703a11775e5ccae5ba8e5cd710e6d055cd4f97ea
@@ -248,12 +323,12 @@ extracted:
 - path: examples/falsifier-benchmark/Run-Falsifier.bat
   transformed: true
   why: a Windows launcher for the falsifier benchmark's short run
-  sha256: 953675c1080b0d9c6be71bf15b2c63453778faa29e76d2685aeea154b370ff26
+  sha256: 0803c3924a60383df5d55834b2a337d772b842d949c9de61a9cc309c2179f4a5
 - path: examples/falsifier-benchmark/falsifier_benchmark.py
   transformed: true
   why: the falsifier benchmark's runner, which chooses problems, runs them and writes or compares their
     tables
-  sha256: d75a661abf6aa4d3d6f20615f1c14458f5afb32a3825404022c5a0e02bd87a90
+  sha256: 320df57ed72c1abf63568188e335b8413f4526a9ffbff10fd72ca37e8d54b982
 - path: examples/falsifier-benchmark/falsifier_results.txt
   transformed: true
   why: the falsifier benchmark's captured output
@@ -284,12 +359,12 @@ extracted:
   sha256: a1a585e21720e28d13f268c6293667d6addb41d8cf8117503e8877f00db43939
 - path: examples/falsifier-benchmark/shared/families.py
   transformed: true
-  why: the nine families of the falsifier benchmark and how a configuration is picked
-  sha256: 82e5dc7928094dc8e5c631c0972c14f2933d52c280dd46df291b6ad36bc739db
+  why: the families of the falsifier benchmark and how a configuration is picked
+  sha256: 003db9ed45e56d3e30eaa30c2f1b9b2553eb6b62c6c7c3ab50998f834249f767
 - path: examples/falsifier-benchmark/shared/inputs.py
   transformed: true
   why: the falsifier benchmark's training designs and the fixed points every family is scored on
-  sha256: c498a2f5afc42c2ed0fe89aebb9ba3bdf84feef5fcf9f65f69a2053b1bc24f60
+  sha256: 52346b8c0d8acf714256350fa87900feaa5019995c8a84b2edeadd69bfbd0ad0
 - path: examples/falsifier-benchmark/shared/metrics.py
   transformed: true
   why: the falsifier benchmark's metrics
@@ -301,7 +376,7 @@ extracted:
 - path: examples/falsifier-benchmark/shared/scalar.py
   transformed: true
   why: runs one scalar problem of the falsifier benchmark at its settings
-  sha256: 5cd67f3e8317cda4f75b42903b480043a8f4dd70e97b3f2f14b25b9c17b89da7
+  sha256: 44bb48eefe81e4896a371909585df5146a88bc89939a3577d95175240ebe21b4
 - path: examples/falsifier-benchmark/shared/verdicts.py
   transformed: true
   why: the verdicts V1 to V12 on the falsifier benchmark's page

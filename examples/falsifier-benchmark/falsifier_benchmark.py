@@ -1,4 +1,4 @@
-"""The falsifier benchmark: nine scalar-surrogate families on small analytic problems.
+"""The falsifier benchmark: families of scalar surrogates on small analytic problems.
 
     python falsifier_benchmark.py                    run every problem, write its table and page
     python falsifier_benchmark.py --problem kinked   the same for one problem (or several)
@@ -25,14 +25,16 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 RESULTS = HERE / "results"
-PAGE = "page.txt"                        # the page of the scalar problems, in results/
 #: Files here that no number depends on. The pages in results/ are the others.
 DOCUMENTS = ("README.md", "Run-Falsifier.bat", "falsifier_results.txt")
 
 if str(HERE) not in sys.path:            # so that the file can also be loaded from elsewhere
     sys.path.insert(0, str(HERE))
 
-from shared import page, tables          # noqa: E402  (both need only the standard library)
+from shared import page, page_bands, page_monotone, tables   # noqa: E402  (standard library only)
+
+#: The pages in results/ that are written from several tables. Any other table has a page of its own.
+PAGES = {"page.txt": page, "bands.txt": page_bands, "monotone.txt": page_monotone}
 
 
 def note(line):
@@ -59,9 +61,10 @@ def load_problem(name):
 def touched(paths, names):
     """The problems a change to `paths` (relative to this folder) can move the numbers of.
 
-    A problem's module and its table touch that problem. A document, the launcher or a page touches
-    none. Any other file touches all of them, a data file too: it is shared, or it chooses and
-    compares the rest.
+    A problem's module and its table touch that problem, and the module also every problem that uses
+    its function: those have its name and a hyphen in front. A document, the launcher or a page
+    touches none. Any other file touches all of them, a data file too: it is shared, or it chooses
+    and compares the rest.
     """
     out = set()
     for path in map(Path, paths):
@@ -70,6 +73,8 @@ def touched(paths, names):
         a_page = path.as_posix() == "results/%s.txt" % path.stem
         if own and name in names:
             out.add(name)
+            if path.suffix == ".py":
+                out.update(n for n in names if n.startswith(name + "-"))
         elif not a_page and path.as_posix() not in DOCUMENTS:
             out.update(names)
     return sorted(out)
@@ -111,12 +116,16 @@ def run(problem, settings, threads):
     return doc
 
 
+def with_own_page(names):
+    """The problems that are on none of PAGES."""
+    return [n for n in names if not any(n in module.PROBLEMS for module in PAGES.values())]
+
+
 def pages(names):
     """{file name: text} of every page, from the tables in results/."""
     docs = {name: tables.read(RESULTS / (name + ".json")) for name in names}
-    out = {PAGE: page.render(docs)}
-    out.update({name + ".txt": page.render_problem(docs[name])
-                for name in names if name not in page.PROBLEMS})
+    out = {file: module.render(docs) for file, module in PAGES.items()}
+    out.update({name + ".txt": page.render_problem(docs[name]) for name in with_own_page(names)})
     return out
 
 
@@ -139,10 +148,12 @@ def compare(problem, settings, threads):
         if fresh["run"][library] != table["run"][library]:
             print("  other version: %s %s here, %s in the table" % (
                 library, fresh["run"][library], table["run"][library]))
+    several = "seed" in table["settings"][0]
     for word, entries in (("OUTSIDE", outside), ("shown", shown)):
-        for (design, n, noise, family), column, old, new in entries:
-            print("  %-7s %s N=%d noise=%g %s %s: table %s, fresh %s"
-                  % (word, design, n, noise, family, column, _short(old), _short(new)))
+        for ((design, n, noise, family), draw), column, old, new in entries:
+            print("  %-7s %s N=%d noise=%g %s%s %s: table %s, fresh %s"
+                  % (word, design, n, noise, "draw=%d " % draw if several else "", family, column,
+                     _short(old), _short(new)))
     return not outside
 
 
@@ -162,8 +173,7 @@ def check(names):
                 found.append("results/%s is not what the tables give; run --page" % name)
     except tables.TableError as exc:
         found.append(str(exc))
-    expected = {n + ".json" for n in names} | {PAGE} | {n + ".txt" for n in names
-                                                        if n not in page.PROBLEMS}
+    expected = {n + ".json" for n in names} | set(PAGES) | {n + ".txt" for n in with_own_page(names)}
     found += ["results/%s belongs to no problem" % p.name for p in sorted(RESULTS.iterdir())
               if p.name not in expected]
     return found

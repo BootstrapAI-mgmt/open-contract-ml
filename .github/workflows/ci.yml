@@ -327,7 +327,7 @@ jobs:
 
   # ------------------------------------------------------------------------- #
   # The falsifier benchmark: the smallest settings of every problem the pull
-  # request touches, all nine families, against the committed tables.
+  # request touches, all families of each, against the committed tables.
   # ------------------------------------------------------------------------- #
   benchmark:
     name: short run of the benchmark problems this change touches

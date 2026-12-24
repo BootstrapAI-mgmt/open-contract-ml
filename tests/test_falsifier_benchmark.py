@@ -3,8 +3,9 @@
 Nothing here runs the benchmark in full. The tables are held to each other, to their page, to the
 page of an earlier run on another platform, and to a fresh run of the two families that take
 milliseconds, and of one row each of the Gaussian process and the neural network. CI's `benchmark`
-job reruns all nine families at the smallest settings of the problems a change touches
-(`falsifier_benchmark.py --short`).
+job reruns every family at the smallest settings of the problems a change touches
+(`falsifier_benchmark.py --short`). The tables on error bands and on directions have a test file of
+their own.
 
 Each check is also shown to fail: on a changed digit, a deleted row, two families' rows swapped, a
 changed seed, a changed function and a value just outside its tolerance.
@@ -97,8 +98,13 @@ def test_a_table_describes_its_problem(name):
 
 
 def test_no_two_problems_share_a_random_stream():
-    used = [doc["stream"] for doc in TABLES.values()]
-    assert len(set(used)) == len(used), used
+    """But one that takes the function of another takes its stream too, so that the first training draw
+    is the same in both."""
+    of_function = {}
+    for name, doc in TABLES.items():
+        of_function.setdefault(doc.get("function_of", name), set()).add(doc["stream"])
+    used = [stream for group in of_function.values() for stream in group]
+    assert len(set(used)) == len(used) == len(of_function), of_function
 
 
 def test_the_page_module_states_the_same_facts_as_the_code_it_does_not_import():
@@ -459,10 +465,13 @@ def test_v8_names_the_errors_that_grow_on_the_grid(earlier):
 @pytest.mark.parametrize("family, column, old, inside, outside", [
     ("S1", "nrmse", 0.0123, 0.01234, 0.01236),              # half a unit in the third digit
     ("S6b", "fold_std", 0.0123, 0.01234, 0.01236),
+    ("S6m", "nrmse", 0.0123, 0.01234, 0.01236),
     ("S8", "gcos", 0.647, 0.6474, 0.6476),
     ("S8", "bis", 10, 10, 11),
     ("S3", "nrmse", 0.02, 0.0201, 0.0203),                  # 1 %, and one slice
     ("S5", "bis", 10, 11, 12),
+    ("S6Q", "coverage", 0.9, 0.908, 0.91),
+    ("S3", "width", 0.2, 0.2019, 0.2021),
     ("S6a", "slices", "h" * 20, "h" * 18 + "ww", "h" * 17 + "www"),
     ("S6a", "fold_std", 0.02, 0.0299, 0.0301),              # half
     ("S8", "fold_std", 0.02, 0.0101, 0.0099),
@@ -470,6 +479,8 @@ def test_v8_names_the_errors_that_grow_on_the_grid(earlier):
     ("S3", "grel", 2.312e-6, 2.364e-6, 3.4e-6),             # and what it leaves of a slope
     ("S7", "nrmse", 0.02, 0.119, 0.121),                    # the outer limit
     ("S7", "rough", 0.02, 0.0034, 0.0033),
+    ("S7", "wrong_way", 0.05, 0.299, 0.301),
+    ("S7", "worst_sweep", 0.0, 9e-10, 1.1e-9),              # no travel stays none
     ("tree", "peak", 5.0, 5.04, 5.06),                      # a family and a column not known here
     ("tree", "peak", 5e-12, 5.04e-12, 5.06e-12),
     ("tree", "modes", 7, 7, 8),
@@ -618,8 +629,10 @@ def test_every_family_reproduces_its_own_training_data():
 # the runner
 # --------------------------------------------------------------------------- #
 @pytest.mark.parametrize("paths, expected", [
-    (["problems/sin_exp.py"], ["sin-exp"]),
-    (["results/sin-exp.json", "problems/step.py"], ["sin-exp", "step"]),
+    (["problems/smooth5.py"], ["smooth5"]),
+    (["problems/sin_exp.py"], ["sin-exp", "sin-exp-bands"]),     # and what takes its function
+    (["problems/sin_exp_bands.py"], ["sin-exp-bands"]),
+    (["results/sin-exp.json", "problems/step.py"], ["sin-exp", "step", "step-monotone"]),
     (["shared/families.py"], NAMES),
     (["falsifier_benchmark.py"], NAMES),
     (["requirements.txt"], NAMES),
@@ -628,6 +641,7 @@ def test_every_family_reproduces_its_own_training_data():
     (["problems/sin_exp_points.npz"], NAMES),
     (["a-new-folder/a-new-kind.of-file"], NAMES),
     (["README.md", "falsifier_results.txt", "results/page.txt", "Run-Falsifier.bat"], []),
+    (["results/bands.txt", "results/monotone.txt"], []),
     (["results/sin-exp.txt"], []),
     ([], []),
 ])
@@ -651,13 +665,13 @@ def test_changed_from_sees_committed_uncommitted_and_new_files(scratch):
     git("commit", "-q", "-m", "base")
     git("tag", "base")
     assert listed().stdout.split() == []
-    with (scratch / "problems" / "kinked.py").open("a", encoding="utf-8") as fh:
+    with (scratch / "problems" / "smooth5.py").open("a", encoding="utf-8") as fh:
         fh.write("\n# a change\n")
-    assert listed().stdout.split() == ["kinked"]
+    assert listed().stdout.split() == ["smooth5"]
     git("commit", "-q", "-a", "-m", "a change")
-    assert listed().stdout.split() == ["kinked"]
+    assert listed().stdout.split() == ["smooth5"]
     shutil.copy(scratch / "problems" / "step.py", scratch / "problems" / "made_up.py")
-    assert listed().stdout.split() == ["kinked", "made-up"]
+    assert listed().stdout.split() == ["made-up", "smooth5"]
     unknown = listed("no-such-revision")
     assert unknown.returncode != 0 and unknown.stdout == "", "an unreadable change is not an empty one"
 

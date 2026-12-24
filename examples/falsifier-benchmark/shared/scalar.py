@@ -28,6 +28,8 @@ class Setting:
     n: int
     noise: float = 0.0
     levels: tuple[int, ...] = ()         # lat-aniso only: the level count of every axis
+    noise_to: float | None = None        # the noise at x0 = 1, where it grows from `noise` at x0 = 0
+    draw: int = 0                        # which training draw: its design and its noise
 
 
 #: The settings every d=2 problem is run at: a Latin hypercube at three sizes, without and with

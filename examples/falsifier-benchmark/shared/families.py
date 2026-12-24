@@ -1,4 +1,5 @@
-"""The nine families, their configurations, and how one configuration is picked.
+"""The nine families of the six problems, two more for the tables on error bands and on directions,
+their configurations, and how one configuration is picked.
 
 Every family has the same interface (fit, predict) and at most three configurations. Five-fold
 cross-validation on the training set alone picks one; S3 is the exception, whose hyperparameters
@@ -13,6 +14,8 @@ import warnings
 
 import numpy as np
 from scipy.interpolate import RBFInterpolator
+from scipy.stats import norm
+from scipy.stats import t as student_t
 from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.gaussian_process import GaussianProcessRegressor
@@ -37,11 +40,23 @@ THREADS = int(os.environ.get("OMP_NUM_THREADS", "2"))
 class PolyLS:
     def fit(self, X, y):
         self.pf = PolynomialFeatures(2, include_bias=True)
-        self.lr = LinearRegression().fit(self.pf.fit_transform(X), y)
+        self.terms, self.y = self.pf.fit_transform(X), y
+        self.lr = LinearRegression().fit(self.terms, y)
         return self
 
     def predict(self, X):
         return self.lr.predict(self.pf.transform(X))
+
+    def band(self, X, level):
+        """The classical prediction interval for one new observation: Student's t times the standard
+        deviation of the residuals, wider where the point has more leverage on the fit."""
+        n, k = self.terms.shape
+        variance = np.sum((self.y - self.lr.predict(self.terms)) ** 2) / (n - k)
+        terms, inverse = self.pf.transform(X), np.linalg.pinv(self.terms.T @ self.terms)
+        leverage = np.einsum("ij,jk,ik->i", terms, inverse, terms)
+        half = student_t.ppf(0.5 + 0.5 * level, n - k) * np.sqrt(variance * (1.0 + leverage))
+        middle = self.lr.predict(terms)
+        return middle - half, middle + half
 
 
 class SplineRidge:
@@ -100,6 +115,13 @@ class GPModel:
     def predict(self, X):
         return self.gp.predict(X)
 
+    def band(self, X, level):
+        """The middle of its own predictive distribution. Where the kernel has a noise term, that is
+        the distribution of a new observation."""
+        middle, sd = self.gp.predict(X, return_std=True)
+        half = norm.ppf(0.5 + 0.5 * level) * sd
+        return middle - half, middle + half
+
     @property
     def kernel_(self):
         return self.gp.kernel_
@@ -147,14 +169,43 @@ class RFModel:
         return self.rf.predict(X)
 
 
+class QuantileForest(RFModel):
+    """S6Q: a quantile regression forest [Meinshausen2006]. It is grown as S6a is, and keeps the
+    training outputs. At a query every tree shares a weight of one equally among the outputs in the
+    query's leaf, and the quantiles are those of the outputs under the mean of these weights."""
+
+    def fit(self, X, y):
+        super().fit(X, y)
+        order = np.argsort(y)
+        self.outputs, self.leaves = np.asarray(y)[order], self.rf.apply(X)[order]
+        return self
+
+    def quantiles(self, X, levels):
+        leaves = self.rf.apply(X)
+        weight = np.zeros((len(X), len(self.outputs)))
+        for tree in range(leaves.shape[1]):
+            shares = leaves[:, tree, None] == self.leaves[None, :, tree]
+            weight += shares / shares.sum(axis=1, keepdims=True)
+        up_to = np.cumsum(weight / leaves.shape[1], axis=1)
+        last = len(self.outputs) - 1
+        return [self.outputs[np.minimum((up_to < q - 1e-12).sum(axis=1), last)] for q in levels]
+
+    def band(self, X, level):
+        return self.quantiles(X, (0.5 - 0.5 * level, 0.5 + 0.5 * level))
+
+
 class HGBModel:
-    def __init__(self, lr, iters, leaves):
-        self.lr, self.iters, self.leaves = lr, iters, leaves
+    """S6b, and S6m where a direction is given: 1 for an input the prediction may only rise with, -1
+    for one it may only fall with. scikit-learn then grows no tree that goes the other way."""
+
+    def __init__(self, lr, iters, leaves, direction=None):
+        self.lr, self.iters, self.leaves, self.direction = lr, iters, leaves, direction
 
     def fit(self, X, y):
         self.m = HistGradientBoostingRegressor(
             learning_rate=self.lr, max_iter=self.iters, max_leaf_nodes=self.leaves,
-            max_bins=64, random_state=SEED, early_stopping=False).fit(X, y)
+            max_bins=64, monotonic_cst=self.direction, random_state=SEED,
+            early_stopping=False).fit(X, y)
         return self
 
     def predict(self, X):
@@ -215,6 +266,16 @@ def family_registry(d, noisy):
 
 
 FAM_LABEL = {k: lbl for k, lbl, _ in family_registry(2, False)}
+
+#: Two more, in the tables on error bands and on directions alone.
+QUANTILE_FOREST = ("S6Q", "S6Q quantile RF", [("leaf5", lambda: QuantileForest(5))])
+
+
+def monotone_trees(direction):
+    """S6b's two configurations, held to a direction along every input."""
+    direction = list(direction)
+    return ("S6m", "S6m monotone HGB", [("lr.1", lambda: HGBModel(0.1, 200, 31, direction)),
+                                        ("lr.05", lambda: HGBModel(0.05, 250, 31, direction))])
 
 
 def cv_select_and_fit(fam_key, configs, X, y, range_ref, d, noisy):

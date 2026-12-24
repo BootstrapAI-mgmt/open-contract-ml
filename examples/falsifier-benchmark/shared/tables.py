@@ -16,8 +16,8 @@ FORMAT = "falsifier-benchmark-results-1"
 
 #: How closely a fresh run has to repeat a table, by family. A family that is not named here is one
 #: a problem brings along: its numbers are held to 1 %, and all else has to be equal.
-PRINT_PRECISION = ("S1", "S2", "S4", "S6b", "S8")     # half a unit in the third digit
-ONE_PERCENT = ("S3", "S5", "S6a")                     # and one slice in a count of slices
+PRINT_PRECISION = ("S1", "S2", "S4", "S6b", "S6m", "S8")   # half a unit in the third digit
+ONE_PERCENT = ("S3", "S5", "S6a", "S6Q")              # and one slice in a count of slices
 
 #: S7 has no tolerance: its optimizer ends in a different minimum when the last bits of a matrix
 #: product differ. It has the outer limit below.
@@ -32,7 +32,9 @@ METRICS = {"nrmse": 1.0, "fold_std": 1.0, "xnrmse": 1.0, "rough": 1e3,
            "edge_axis": 1.0, "edge_random": 1.0, "curvature_near": 1e3, "curvature_far": 1e3,
            "far_from_mean": 1.0,
            # A slope over a step of 0.002 makes the rounding of a value up to 1,000 times larger.
-           "grel": 1e3}
+           "grel": 1e3,
+           # The tables on error bands and on directions; all shares of the range.
+           "width": 1.0, "score": 1.0, "wrong_way": 1.0, "worst_sweep": 1.0, "least_slope": 1.0}
 COUNTS = ("bis", "ns", "wr")
 
 #: Two columns move more between platforms than the rest of a row. One is the spread over five
@@ -45,7 +47,9 @@ MOVED_SLICES = 2                                      # of twenty, for ONE_PERCE
 #: within this factor of the table, up or down, in every column that measures an error or a shape.
 #: It is more than twice the largest factor between any two runs, 2.7, over two systems, four sets
 #: of processor routines, one to four threads and scikit-learn 1.3.0 to 1.9.0. S7's spread over the
-#: folds moved by a factor of 9 and has no limit.
+#: folds moved by a factor of 9 and has no limit. In the tables on directions S7 moved by less
+#: than a factor of 1.6. Its travel the wrong way was 0 in the same nine fits every time, so a 0 has
+#: to stay one.
 OUTER_FACTOR = 6.0
 OUTER_COLUMNS = tuple(column for column in METRICS if column != "fold_std")
 
@@ -98,11 +102,17 @@ def read(path):
     doc = json.loads(text)
     if doc["format"] != FORMAT:
         raise TableError("%s: format %r, not %s" % (path.name, doc["format"], FORMAT))
-    want = [(s["design"], s["n"], s["noise"], f) for s in doc["settings"] for f in doc["families"]]
-    got = [row_key(r) for r in doc["rows"]]
+    want = [_place(s) + (f,) for s in doc["settings"] for f in doc["families"]]
+    got = [_place(r) + (r["family"],) for r in doc["rows"]]
     if got != want:
         raise TableError("%s: the rows are not one per setting and family, in order" % path.name)
     return doc
+
+
+def _place(entry):
+    """Where a setting or a row belongs. A setting names its training draw, as `seed`, only in a table
+    with several; the others have draw 0 alone."""
+    return entry["design"], entry["n"], entry["noise"], entry.get("seed", 0)
 
 
 def row_key(row):
@@ -155,21 +165,28 @@ def differences(fresh, table, sensitive=()):
 
     `sensitive` holds the (design, N, noise, family, column) a problem declares to depend on the
     platform. Returns (outside, shown): the values outside their tolerance or the outer limit, and
-    those that differ, have no tolerance and are within the outer limit. Each entry is (row key,
-    column, the table's value, the fresh).
+    those that differ, have no tolerance and are within the outer limit. Each entry is ((row key,
+    training draw), column, the table's value, the fresh). The draw is 0 in a table that has one
+    only; there the seed is a column like any other.
     """
-    of_table = {row_key(r): r for r in table}
+    several = len(set(map(row_key, table))) < len(table)
+
+    def draw(row):
+        return row["seed"] if several else 0
+
+    of_table = {(row_key(r), draw(r)): r for r in table}
     outside, shown = [], []
     for row in map(_plain, fresh):
         key, family = row_key(row), row["family"]
-        old = of_table.get(key)
+        at = key, draw(row)
+        old = of_table.get(at)
         if old is None or set(old) != set(row):
-            outside.append((key, "row", old and sorted(old), sorted(row)))
+            outside.append((at, "row", old and sorted(old), sorted(row)))
             continue
         for column in row:
             if column == "sec" or row[column] == old[column]:
                 continue
-            entry = (key, column, old[column], row[column])
+            entry = (at, column, old[column], row[column])
             if family in UNGRADED or key + (column,) in sensitive:
                 good = _within_outer_limit(column, row[column], old[column])
                 (shown if good else outside).append(entry)
