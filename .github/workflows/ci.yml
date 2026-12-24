@@ -8,12 +8,14 @@
 # link-integrity gate and the M013 hash pins -- are exactly the kind of check that
 # passes locally for reasons that do not survive a clean clone, so they run here.
 #
-# Two jobs, because they answer different questions:
+# Three jobs, because they answer different questions:
 #
-#   tests    does the source tree pass on every interpreter it claims to support,
-#            on Linux and on Windows?
-#   package  does the artifact a consumer actually installs work, from outside
-#            this checkout, with none of this checkout on sys.path?
+#   tests      does the source tree pass on every interpreter it claims to
+#              support, on Linux and on Windows?
+#   package    does the artifact a consumer actually installs work, from outside
+#              this checkout, with none of this checkout on sys.path?
+#   benchmark  do the falsifier benchmark's problems that a pull request touches
+#              still give the numbers in their tables?
 #
 # The second exists because `pytest` in the source tree cannot detect a packaging
 # mistake. The schemas travel inside the wheel via `[tool.setuptools.package-data]`
@@ -26,6 +28,8 @@
 # one Linux interpreter -- 3.11, the floor -- and the package job. The rest of the
 # interpreter matrix (3.12, 3.13 and Windows) runs weekly on a schedule and on
 # demand through workflow_dispatch; dispatch it by hand before tagging a release.
+# The benchmark job runs on pull requests only, and ends early when none of the
+# benchmark's files changed.
 #
 # Deliberately not here: any publishing step. Releasing is a maintainer act, and a
 # workflow that can push to PyPI is a workflow that can push to PyPI by accident.
@@ -320,3 +324,46 @@ jobs:
             *) echo "::error::rejected, but not by M013 -- the hash pin did not fire"
                exit 1 ;;
           esac
+
+  # ------------------------------------------------------------------------- #
+  # The falsifier benchmark: the smallest settings of every problem the pull
+  # request touches, all nine families, against the committed tables.
+  # ------------------------------------------------------------------------- #
+  benchmark:
+    name: short run of the benchmark problems this change touches
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      BASE: origin/${{ github.base_ref }}
+
+    steps:
+      # The whole history, because the change is measured from the merge base.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # Needs no package. A git command that fails ends the job red here, so an
+      # unreadable change is never taken for one that touches nothing.
+      - name: Which problems does this change touch?
+        id: touched
+        working-directory: examples/falsifier-benchmark
+        run: |
+          names=$(python falsifier_benchmark.py --list --changed-from "$BASE")
+          echo "touched: ${names:-none}"
+          if [ -n "$names" ]; then echo "any=yes" >> "$GITHUB_OUTPUT"; fi
+
+      # The versions the tables were made with. The tests job installs the newest
+      # ones, and some families move with them.
+      - name: Install the versions the tables were made with
+        if: steps.touched.outputs.any == 'yes'
+        working-directory: examples/falsifier-benchmark
+        run: python -m pip install -r requirements.txt
+
+      - name: Run them short and compare with the tables
+        if: steps.touched.outputs.any == 'yes'
+        working-directory: examples/falsifier-benchmark
+        run: python falsifier_benchmark.py --short --changed-from "$BASE"

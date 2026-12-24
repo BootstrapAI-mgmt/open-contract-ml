@@ -1,11 +1,11 @@
 @echo off
 REM ============================================================
-REM  Falsifier Benchmark - WIRING CHECK (click-to-run)
-REM  Double-click this file to run the ~90 s smoke check: every
-REM  family, metric and code path, and it writes NOTHING - the
-REM  committed falsifier_results.txt is never touched.
-REM  The full ~12 min regeneration (which OVERWRITES the committed
-REM  results file) is a deliberate typed command:
+REM  Falsifier Benchmark - SHORT RUN (click-to-run)
+REM  Double-click this file to run every problem and family at its
+REM  smallest settings, in a few minutes, and to compare what comes
+REM  out with the tables in results. It writes NOTHING.
+REM  The full run takes about a quarter of an hour, OVERWRITES the
+REM  tables and is a deliberate typed command:
 REM  python falsifier_benchmark.py
 REM ============================================================
 cd /d "%~dp0"
@@ -19,7 +19,7 @@ if errorlevel 1 (
   exit /b 1
 )
 if "%~1"=="" (
-  python "%~dp0falsifier_benchmark.py" --smoke
+  python "%~dp0falsifier_benchmark.py" --short
 ) else (
   python "%~dp0falsifier_benchmark.py" %*
 )

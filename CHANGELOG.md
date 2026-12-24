@@ -7,6 +7,12 @@ implements are separate numbers: `opencontractml.__version__` is the first,
 
 ## [Unreleased]
 
+### Added
+
+- `falsifier_benchmark.py --changed-from <git revision>` limits a run to the
+  problems a change touches. A new CI job uses it to run those problems at their
+  smallest settings on every pull request.
+
 ### Changed
 
 - The scalar-surrogate examples (`examples/falsifier-benchmark/`,
@@ -15,6 +21,35 @@ implements are separate numbers: `opencontractml.__version__` is the first,
   id no longer reads like the architecture bucket of a `taxonomy_cell` id. The
   falsifier's captured output keeps the labels its run printed, with a note
   that maps them.
+- The falsifier benchmark (`examples/falsifier-benchmark/`) is split into one
+  module and one results table per problem, with a shared part and a small
+  runner, so that a problem can be added without changing the others. Seeds,
+  families and numbers are unchanged: on one machine, with two threads each, the
+  old script and the new code print the same page, but for the times, two new lines
+  at its head that say where the tables are, one word of its legend and the sentences
+  under "Fixed". The tables (`results/<problem>.json`) hold every number at full
+  precision, and `results/page.txt` is written from them. A full run now writes
+  `results/`; `falsifier_results.txt` stays as the record of the run it came from.
+  `--short` takes the place of `--smoke`, which still works, and holds what it gets
+  to the tables, within the limits its README gives for each family.
+
+### Fixed
+
+- Five sentences in the falsifier benchmark's verdicts said more than its numbers.
+  They are corrected in the code, which works out the numbers in the new words, and
+  on the earlier page, where a dated note keeps the old words. No number changed.
+  The families are named as the code names them; the earlier page has a `B` for `S`.
+  - V3: a central-difference gradient is mostly zero or a spike on the boosted trees
+    (`S6b`), not on every partition family. The forest (`S6a`) has many small steps
+    instead, and the nearest-neighbor average (`S8`) has slopes between its jumps.
+  - V5: along an axis outside the data `S8` is nearly constant, not exactly. It moves
+    by 0.0285 of the range on average, and only the tree models do not move.
+  - V5: the curvatures of the neural network (`S7`) and the Gaussian process (`S3`)
+    fall 1.8 to 1.9 times, not about threefold.
+  - V7: `S6b` and `S7` are within 0.03 of each other on one of the two noisy problems
+    and not on the other, so the result supports that rule once and contradicts it once.
+  - V8: on a full grid no family diverges, but errors can grow: on 14x14 points that
+    of `S7` on `step` 3.0 times and that of `S3` on `sin-exp` 30 times.
 
 ## [0.3.1] - 2026-10-25
 

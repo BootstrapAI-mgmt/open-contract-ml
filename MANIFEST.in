@@ -16,6 +16,7 @@ graft examples/reference-package
 graft examples/reference-field-package
 include examples/build_reference_field_package.py
 graft examples/brake_disc_tmf_v1
+graft examples/falsifier-benchmark
 exclude tests/test_provenance.py
 exclude tests/test_link_integrity.py
 global-exclude *.py[cod]

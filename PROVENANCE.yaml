@@ -16,15 +16,16 @@ authored:
   sha256: b749b0a605e7b32c1d843f3363ff810463af6b78b0c79ff3a5990dae0ab4a3ab
 - path: .github/workflows/ci.yml
   why: the build gate; runs the suite (one Linux interpreter per pull request, the full interpreter matrix
-    weekly and on demand), then builds the wheel and drives the installed checker from outside the checkout
-    so that a packaging fault cannot hide behind a green source-tree run
-  sha256: aec53d6aa340f6e3ec6fa7d57a65c0770fc7e1a1ade01b2b5ea3b976f0fb97b8
+    weekly and on demand), then builds the wheel and drives the installed checker from outside the
+    checkout so that a packaging fault cannot hide behind a green source-tree run; on a pull request it
+    also runs the benchmark problems the change touches at their smallest settings
+  sha256: ccdc920358f113553e7f343406e412e1ff4d67ae2325a18fda62f6e2e4396926
 - path: .gitignore
   why: build/venv/cache exclusions
   sha256: 38c5a9d7013ee239145bf21a49ac5006eb48f7f5b2f1057a5e6aef6a44fbd44a
 - path: CHANGELOG.md
   why: what changed in each release, newest first; the sdist carries it
-  sha256: 51d1fc6fe05ffbf7529a50efbea70a5ca9d75e8c52d0da3b2adee220bd1a48cd
+  sha256: 03c422536e1039b9d3a4ec3999e069ce772321476d4c4acd316673f89bfdeed9
 - path: CLAUDE.md
   why: notes for coding agents - the commands, what the tests enforce and what never to do here
   sha256: 2ae60bc7728350f10e7b75f751578ca9ace514d10909f4b49a56c2bb0f8701a9
@@ -37,7 +38,7 @@ authored:
 - path: MANIFEST.in
   why: 'what the sdist carries beyond the package: the changelog, its tests, and the example and fixture
     files those tests read'
-  sha256: 2e18197316cb0d7d201ef3077b8899e32081d971a0e89e30771da0d534055378
+  sha256: 0537ee6089ea750845ecf9e989818ad3a672c40771c88776b7bd323ded281c5c
 - path: NOTICE
   why: copyright notice; reproduces the MIT notice safeload.py arrives under
   sha256: 93422d79dca301d8b309a19da3f79a31a0fe450cc5d14a0606ec7ea09a347706
@@ -52,7 +53,7 @@ authored:
   sha256: 2cd546fd9e9a56421e9a298c916a712e19c01e736dece9007029b50b8dd1e893
 - path: docs/EXTRACTION.md
   why: where the files came from, and the known gaps in what is here
-  sha256: f757b589295943a151206169c88db5aafc87fd3963e4e04705dfc24518db2508
+  sha256: ed55db50891bac9fcc0cf50d40384a5ae77972753bae34e83da3a1523ec25257
 - path: docs/REFERENCES.md
   why: the repository's bibliography; every [Key] citation resolves to an entry here
   sha256: 0c6b2be66e8a7b83a76c09ee0ed53909e7aa69fd9b335a90f4a1b8be1005f087
@@ -72,6 +73,48 @@ authored:
   why: builds the reference field package from its seeded synthetic corpus, and checks that every file it
     generates reproduces byte for byte
   sha256: bf9ba4875ef6cb801dc5d3b629c36f2865f1b0ccfdcc3a599e8122008301bbad
+- path: examples/falsifier-benchmark/README.md
+  why: how to run the falsifier benchmark, what its columns, families and problems are, how closely a run
+    repeats and how to add a problem
+  sha256: 0c73083af691b0bd8fafede74cb1d10a44757b5dc467b9f5394eb5d1796857d1
+- path: examples/falsifier-benchmark/problems/__init__.py
+  why: says how a problem module of the falsifier benchmark is found
+  sha256: e6c3a5c10d46c5edb705f6a99a43442b99fce8bd26d6435e01ed0e79e2febec8
+- path: examples/falsifier-benchmark/requirements.txt
+  why: the library versions the falsifier benchmark's tables were made with, which the short run in CI
+    installs
+  sha256: 0173e6c32e839fc16ac4a4c939373b3e4371b53606c6438115c0c91d1aeb0591
+- path: examples/falsifier-benchmark/results/kinked.json
+  why: the falsifier benchmark's results on the kinked problem, written by its runner
+  sha256: 0a3ba4e6a04cb9142fbedb9155d1aecd00cd55308b52745b56cf71f2fffa4210
+- path: examples/falsifier-benchmark/results/linear.json
+  why: the falsifier benchmark's results on the linear problem, written by its runner
+  sha256: 31eb56fa7f9e9b767f4cfc02ed465fc58c5e6e0c9a09818144f6a8cbd9db5770
+- path: examples/falsifier-benchmark/results/page.txt
+  why: the falsifier benchmark's readable page, written by its runner from the six results tables
+  sha256: b254ae25b061faec95aa838db099cbfe8dbbdc21a3151660657153b10e0b39c0
+- path: examples/falsifier-benchmark/results/quad-int.json
+  why: the falsifier benchmark's results on the quad-int problem, written by its runner
+  sha256: c03bf1c4e09329de32fc0836c8812124a646437ada87bf2ca9898c8b78bdc8bc
+- path: examples/falsifier-benchmark/results/sin-exp.json
+  why: the falsifier benchmark's results on the sin-exp problem, written by its runner
+  sha256: 2506476f32b6a8ad03854aea20e095a1d01e62c47b2e5fb692f8b0d00b2ebbcc
+- path: examples/falsifier-benchmark/results/smooth5.json
+  why: the falsifier benchmark's results on the smooth5 problem, written by its runner
+  sha256: 3d2deb9003c8c791854f84fd7ff65ed790cf451e1a17ea7bd30eaa40c6c9ab76
+- path: examples/falsifier-benchmark/results/step.json
+  why: the falsifier benchmark's results on the step problem, written by its runner
+  sha256: 35833b58e00dde7a1550b2ea39a97aac884a5c4f9042ebb69a84f3c4f6d113a4
+- path: examples/falsifier-benchmark/shared/__init__.py
+  why: says what the falsifier benchmark's shared folder is
+  sha256: 95a20513311a25760e8044fb6948d4997108a234f73a093030f8b216f72debd9
+- path: examples/falsifier-benchmark/shared/streams.py
+  why: the falsifier benchmark's seed and random streams, the same draws as before the script was split
+  sha256: 9dc9478a82e044f163fc10f99ef7ca2a20e63cddfcb3c313eae28133e844c084
+- path: examples/falsifier-benchmark/shared/tables.py
+  why: the format of the falsifier benchmark's results tables, their seal, and the tolerance a fresh run is
+    held to
+  sha256: 9c0b55df39fa44df72bc377d842a6e2ed6e13607d16d55758ea0aab01df23483
 - path: examples/reference-field-package/manifest.yaml
   why: the manifest of the reference field package, written by examples/build_reference_field_package.py
   sha256: 4e93a28e060ebcec1978206bfe34b5f51fbfec858edc5372a0ec3e6c3ab900d4
@@ -140,6 +183,11 @@ authored:
     - every keyword applied, every constraint rejected where an independent validator rejects it, and an
     unappliable keyword refused
   sha256: 777c65d3e566fcbb47294f4a385d4443817ad0d3704b7c439ab175b710722078
+- path: tests/test_falsifier_benchmark.py
+  why: holds the falsifier benchmark's tables to their page, to the page of the earlier run and to a fresh
+    run of its two fastest families and of one row each of two slow ones, and shows each check failing
+    on a planted change
+  sha256: 634afa15395eab5f8cbc424b1e9d482ed074eb6e554d9f474cfb225334347bda
 - path: tests/test_gate.py
   why: tests of the V3 declarations of the gate engine
   sha256: 7f903ea54f0b8c99c034e040703a11775e5ccae5ba8e5cd710e6d055cd4f97ea
@@ -199,16 +247,65 @@ extracted:
   sha256: e97aa512eeecddd9593f01ec794d6294ec009773e8b3b298b830ed19efe551a5
 - path: examples/falsifier-benchmark/Run-Falsifier.bat
   transformed: true
-  why: a Windows launcher for the falsifier benchmark
-  sha256: 8dd76dc780f1113467060c48daa34cf4f4f731d1ec8c7a7deca7759183ae0114
+  why: a Windows launcher for the falsifier benchmark's short run
+  sha256: 953675c1080b0d9c6be71bf15b2c63453778faa29e76d2685aeea154b370ff26
 - path: examples/falsifier-benchmark/falsifier_benchmark.py
   transformed: true
-  why: the adversarial falsifier benchmark
-  sha256: 46401b3c8da99f19d0a0e208311c2e3a258fd499ebd2648e10e6b16ed0b87964
+  why: the falsifier benchmark's runner, which chooses problems, runs them and writes or compares their
+    tables
+  sha256: d75a661abf6aa4d3d6f20615f1c14458f5afb32a3825404022c5a0e02bd87a90
 - path: examples/falsifier-benchmark/falsifier_results.txt
   transformed: true
   why: the falsifier benchmark's captured output
-  sha256: 82f05d35b9d38c734441a3fe0e41ccd2ba6ed18018b0b722d4f39bf1647db4d5
+  sha256: f6c1b6cd2e7d856929ac0e63ffb0b2c924b096063d8449071f189c27d15c4f6a
+- path: examples/falsifier-benchmark/problems/kinked.py
+  transformed: true
+  why: the kinked problem of the falsifier benchmark
+  sha256: bea65876337bf7fd1329d5f9e3e1738dd91a822df7857609623061f9f45f82c5
+- path: examples/falsifier-benchmark/problems/linear.py
+  transformed: true
+  why: the linear problem of the falsifier benchmark
+  sha256: 5f59eadfbd220f1bc1074ad7ae815568a565648ef5dcc6a8708c3c84642973dc
+- path: examples/falsifier-benchmark/problems/quad_int.py
+  transformed: true
+  why: the quad-int problem of the falsifier benchmark
+  sha256: 5c2bcd0457b5c8cd9929542630356b30bdc5bdea944f0fd138b6b32945328193
+- path: examples/falsifier-benchmark/problems/sin_exp.py
+  transformed: true
+  why: the sin-exp problem of the falsifier benchmark
+  sha256: 8a07af731a67999a1e98df4397b11d407fdfcdc591e8b222ca0a743eff011e54
+- path: examples/falsifier-benchmark/problems/smooth5.py
+  transformed: true
+  why: the smooth5 problem of the falsifier benchmark
+  sha256: b4d0438f05c9659e5ad5c0d36afb60f12266afada6d82acb78bf657af39a9382
+- path: examples/falsifier-benchmark/problems/step.py
+  transformed: true
+  why: the step problem of the falsifier benchmark
+  sha256: a1a585e21720e28d13f268c6293667d6addb41d8cf8117503e8877f00db43939
+- path: examples/falsifier-benchmark/shared/families.py
+  transformed: true
+  why: the nine families of the falsifier benchmark and how a configuration is picked
+  sha256: 82e5dc7928094dc8e5c631c0972c14f2933d52c280dd46df291b6ad36bc739db
+- path: examples/falsifier-benchmark/shared/inputs.py
+  transformed: true
+  why: the falsifier benchmark's training designs and the fixed points every family is scored on
+  sha256: c498a2f5afc42c2ed0fe89aebb9ba3bdf84feef5fcf9f65f69a2053b1bc24f60
+- path: examples/falsifier-benchmark/shared/metrics.py
+  transformed: true
+  why: the falsifier benchmark's metrics
+  sha256: c6c847e1d219b3b03b4ae7025df19c82ac6f78591b96b61428100cdd0fa6eb7a
+- path: examples/falsifier-benchmark/shared/page.py
+  transformed: true
+  why: writes the falsifier benchmark's readable page from the results tables
+  sha256: 7fd6c50295b48f252b509a7c1e1417a3542a4591e8f1bc59a95b5b14c30688e0
+- path: examples/falsifier-benchmark/shared/scalar.py
+  transformed: true
+  why: runs one scalar problem of the falsifier benchmark at its settings
+  sha256: 5cd67f3e8317cda4f75b42903b480043a8f4dd70e97b3f2f14b25b9c17b89da7
+- path: examples/falsifier-benchmark/shared/verdicts.py
+  transformed: true
+  why: the verdicts V1 to V12 on the falsifier benchmark's page
+  sha256: c11cc1e188dae223524060135f2d68a32e3155b552273571c165224bf8d24a96
 - path: examples/problem-spec/problem-spec-contract.md
   transformed: true
   why: the problem-spec contract for describing a surrogate-selection problem

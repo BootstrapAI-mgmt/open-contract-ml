@@ -23,6 +23,24 @@
   as S6a and S6b. They are the surrogate families, not the B1-B8
   architecture buckets that a manifest's taxonomy_cell names.
 
+[NOTE 2026-12-23: five sentences corrected; the benchmark was not re-run]
+  They said more than the numbers, which are unchanged. The old words:
+  [V3] "Central-difference gradients on partition surrogates are
+  0-or-spike; the cosine collapse quantifies the cell." That is true
+  of B6b, mostly. The steps of B6a are many and small, and B8 has
+  slopes. So the legend of gcos/grel says "a spike" now, not "a huge
+  spike".
+  [V5] (a) "SETTLED: exactly constant on axis-aligned extension (B6 AND
+  ALSO B8 - the R4 row should name both)". B8 moves by 0.0285 of the
+  range.
+  [V5] (b) "both DECAY ~3x". The two curvatures fall 1.9 and 1.8 times.
+  [V7] "this SUPPORTS, it does not settle". On step the gap is 0.0905,
+  and the limit is 0.03.
+  [V8] "No family collapses on the lattice at these orders". The error
+  of B7 on step is 3.0 times as large there, that of B3 on sin-exp 30.
+  falsifier_benchmark.py prints the corrected words too. The numbers in
+  them, and the two verbs of [V7], come from its tables.
+
 ==============================================================================
 FALSIFIER BENCHMARK - scalar-surrogate taxonomy
 ==============================================================================
@@ -810,7 +828,7 @@ HOW TO READ THIS (columns and their taxonomy axes):
   gcos/grel: the C-axis 'analytic gradients / sensitivities' cell. Central
             differences (h=1e-3) on the surrogate vs the analytic gradient at
             100 interior points. Piecewise-constant surrogates return zero
-            gradient inside a leaf (gcos contribution 0, grel 1) or a huge
+            gradient inside a leaf (gcos contribution 0, grel 1) or a
             spike across a split - both are counted, not excluded. '--' on
             the step surface: the true gradient is 0 a.e. (undefined metric).
   xnrmse  : extrapolation NRMSE on the 1.2x-hull shell (the R4 cell's
@@ -886,8 +904,10 @@ supports, then the numbers; 'settles' = decided by this experiment,
   R1 cell, gradient leg (C-axis analytic gradients; [Hastie2009]).
   sin-exp N=200 noise 0: gcos B1..B5 = 0.183, 0.999, 1.000, 1.000, 1.000; B6a/B6b/B8 = 0.390, 0.116, 0.755;
   grel B3=0.00119 B4=0.0197 vs B6a=1.13 B6b=2.51 B8=1.13.
-  Central-difference gradients on partition surrogates are 0-or-spike;
-  the cosine collapse quantifies the cell.
+  Central-difference gradients are mostly 0-or-spike on B6b; B6a has
+  many small steps instead, and B8, weighted by distance, has slopes
+  but jumps where its nearest points change; the cosine loss
+  quantifies the cell.
 
 [V4 sweeps]
   C-axis smoothness-of-sweeps cell ([Hastie2009]; [Grinsztajn2022]).
@@ -899,16 +919,16 @@ supports, then the numbers; 'settles' = decided by this experiment,
   reversion, [Xu2021] MLP linear far field, hull-constant trees).
   (a) Hull-constancy - axis rays: B6a=0.0000 B6b=0.0000 B8=0.0285 vs
       B3=0.320 B1=0.127 B4=0.212. Random rays: B6a=0.0572 B6b=0.0454
-      B8=0.0379 - SETTLED: exactly constant on axis-aligned
-      extension (B6 AND ALSO B8 - the R4 row should name both);
-      only flattening-not-constant on generic directions at <=2x
-      hull (splits on the other coordinate keep firing).
+      B8=0.0379 - SETTLED: on axis-aligned extension B6 is exactly constant
+      and B8 only nearly so (0.0285 on average);
+      only flattening-not-constant on generic directions
+      at <=2x hull (splits on the other coordinate keep firing).
   (b) Curvature bands (x1e3, near s1.1-1.4 -> far s1.6-1.9):
       B1 1.14 -> 1.14 (CONSTANT curvature = the fitted quadratic's
       divergence signature); B7 5.11 -> 2.72 and B3 4.97 -> 2.83
-      (both DECAY ~3x - flattening; at <=2x hull curvature alone
-      cannot yet separate B7's asymptotic linearity [Xu2021]
-      from B3's flattening); B6a 8.66 -> 5.51 (persistent plateau
+      (both fall, 1.9 and 1.8 times in this design - flattening; at <=2x
+      hull curvature alone cannot yet separate B7's asymptotic linearity
+      [Xu2021] from B3's flattening); B6a 8.66 -> 5.51 (persistent plateau
       kinks).
   (c) farVsMu at 2x hull: B3=0.580 B1=0.427 B4=0.272 B7=0.354 -
       the MLE'd Matern mean has NOT reverted to the train mean by
@@ -933,7 +953,8 @@ supports, then the numbers; 'settles' = decided by this experiment,
   IC-2 tolerance check (B6b/B7 rows x accuracy axis on irregular
   noisy cells; source [McElfresh2023]). Approximate: N=800 is below the
   class's 1k-10k window and B10 is not runnable in the pinned
-  dependency set - this SUPPORTS, it does not settle.
+  dependency set - this can support or contradict, it does not settle:
+  kinked supports IC-2, step contradicts it.
   kinked N=800 5%: B6b 0.0268 vs B7 0.0121, |gap| 0.0147 (<= 0.03 'a few percent')
   step N=800 5%: B6b 0.1411 vs B7 0.0506, |gap| 0.0905 (> 0.03 'a few percent')
 
@@ -942,7 +963,9 @@ supports, then the numbers; 'settles' = decided by this experiment,
   filling at matched N; [Trefethen2013] pins the pathology to HIGH-
   DEGREE equispaced interpolation - low-order LS escapes).
   Largest |Delta nrmse| over 5 surfaces x 9 families: B7 MLP-2x64 on step, +0.107.
-  No family collapses on the lattice at these orders; the lattice
+  No family diverges on the lattice at these orders, but the error of
+  B7 on step grows 3.0 times (0.0531 to 0.16) and that of
+  B3 on sin-exp 30 times (0.000101 to 0.00302); the lattice
   even helps the axis-aligned partition families on the step
   surface (Delta B6a on step: -0.0308).
 

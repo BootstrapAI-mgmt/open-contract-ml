@@ -1,0 +1,4 @@
+# The versions results/ was made with; a test holds the two together. CI's short run installs them.
+numpy==2.4.2
+scipy==1.17.0
+scikit-learn==1.8.0
